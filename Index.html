@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+
+  <!-- Tab/bookmark icon and "Add to Home Screen" polish. The icon is a
+       self-contained base64 SVG data URI (a snowflake-blue tile with an
+       ice-cube emoji) so it needs no separate asset route. -->
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIyIiBmaWxsPSIjMWU4OGU1Ii8+PHRleHQgeD0iNTAiIHk9IjU4IiBmb250LXNpemU9IjU4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIj7wn6eKPC90ZXh0Pjwvc3ZnPg==">
+  <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIyIiBmaWxsPSIjMWU4OGU1Ii8+PHRleHQgeD0iNTAiIHk9IjU4IiBmb250LXNpemU9IjU4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIj7wn6eKPC90ZXh0Pjwvc3ZnPg==">
+  <link rel="manifest" href="<?= scriptUrl ? (scriptUrl + '?manifest=1') : '' ?>">
+  <meta name="author" content="<?= attribution ?>">
+  <meta name="theme-color" content="#1e88e5">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Emcool">
+  <style>
+    :root {
+      --red: #e53935;
+      --green: #43a047;
+      --grey: #757575;
+      --blue: #1e88e5;
+      --bg: #f5f7fa;
+      --card-bg: #ffffff;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      /* Softer, lower-saturation versions of the status colors, used only
+         for the full-page background so the badge/button colors stay the
+         punchy, high-signal ones. */
+      --bg-red: #e2a7a2;
+      --bg-green: #a3c9ab;
+      --bg-grey: #b7bcc2;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-font-smoothing: antialiased; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px 16px;
+      min-height: 100vh;
+      transition: background-color 0.35s ease;
+    }
+    body.status-FREEZING { background: var(--bg-red); }
+    body.status-READY { background: var(--bg-green); }
+    body.status-IN_USE { background: var(--bg-grey); }
+
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card-bg);
+      border-radius: 18px;
+      box-shadow: 0 10px 34px rgba(0,0,0,0.14), 0 2px 8px rgba(0,0,0,0.06);
+      padding: 28px 24px;
+      text-align: center;
+      animation: card-in 0.35s ease both;
+    }
+    @keyframes card-in {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Brief confirmation flash when a pack switch finishes rendering. */
+    .pack-switched {
+      animation: pack-switch-flash 0.45s ease;
+    }
+    @keyframes pack-switch-flash {
+      0%   { opacity: 0.5; transform: scale(0.97); }
+      60%  { opacity: 1; transform: scale(1.01); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border: 1px solid #dfe2e6;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fbfbfc, #eef0f3 60%, #e4e6ea);
+      box-shadow: 0 2px 0 #cdd0d5, inset 0 1px 0 #fff;
+      color: #555;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .tab-btn:hover { background: linear-gradient(180deg, #ffffff, #f2f3f6 60%, #e9ebef); }
+    .tab-btn.active {
+      background: linear-gradient(180deg, #4a9eea, var(--blue) 55%, #1672c4);
+      border-color: #1672c4;
+      color: #fff;
+      box-shadow: 0 2px 0 #125a94, inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+    .tab-btn.active:hover { filter: brightness(1.04); }
+    .tab-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #cdd0d5, inset 0 2px 4px rgba(0,0,0,0.12);
+    }
+    .tab-btn.active:active {
+      box-shadow: 0 0 0 #125a94, inset 0 2px 5px rgba(0,0,0,0.3);
+    }
+
+    /* Small circular icon button for the secondary "Usage Stats" view —
+       kept out of the main flex:1 tab row so "This Pack" and "Check Emcool
+       Status" retain the primary focus/width, and floated as a fixed FAB
+       in the bottom-right corner so it's reachable from any tab/scroll
+       position without competing for header space. */
+    .tab-icon-btn {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid #dfe2e6;
+      background: linear-gradient(180deg, #fbfbfc, #eef0f3 60%, #e4e6ea);
+      box-shadow: 0 2px 0 #cdd0d5, inset 0 1px 0 #fff;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .tab-icon-btn:hover { background: linear-gradient(180deg, #ffffff, #f2f3f6 60%, #e9ebef); }
+    .tab-icon-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #cdd0d5, inset 0 2px 4px rgba(0,0,0,0.12);
+    }
+    .tab-icon-btn.active {
+      background: linear-gradient(180deg, #4a9eea, var(--blue) 55%, #1672c4);
+      border-color: #1672c4;
+      box-shadow: 0 2px 0 #125a94, inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+    .tab-icon-btn.active:active {
+      box-shadow: 0 0 0 #125a94, inset 0 2px 5px rgba(0,0,0,0.3);
+    }
+    .tab-icon-btn.fab {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: 52px;
+      height: 52px;
+      font-size: 20px;
+      box-shadow: 0 4px 0 #cdd0d5, 0 8px 20px rgba(0,0,0,0.22), inset 0 1px 0 #fff;
+      z-index: 90;
+    }
+    .tab-icon-btn.fab:hover { transform: translateY(-2px); }
+    .tab-icon-btn.fab:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #cdd0d5, 0 3px 8px rgba(0,0,0,0.18), inset 0 2px 4px rgba(0,0,0,0.12);
+    }
+    .tab-icon-btn.fab.active {
+      box-shadow: 0 4px 0 #125a94, 0 8px 20px rgba(20,90,160,0.35), inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+    .tab-icon-btn.fab.active:active {
+      box-shadow: 0 0 0 #125a94, 0 3px 8px rgba(0,0,0,0.18), inset 0 2px 5px rgba(0,0,0,0.3);
+    }
+
+    .pack-id {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0 0 20px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 10px 24px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.03em;
+      color: #fff;
+      margin-bottom: 18px;
+      transition: background-color 0.25s ease;
+    }
+    .badge.FREEZING { background: var(--red); }
+    .badge.READY { background: var(--green); }
+    .badge.IN_USE { background: var(--grey); }
+
+    /* Easter egg: shown when a pack has sat READY for far longer than it
+       needed to (see OVERACHIEVER_THRESHOLD_MS). */
+    .overachiever-badge {
+      display: inline-block;
+      margin: -10px 0 18px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #eef3fb;
+      border: 1px solid #cfe0f5;
+      color: #3d6fa8;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .countdown {
+      font-size: 32px;
+      font-weight: 700;
+      margin: 6px 0 22px;
+      font-variant-numeric: tabular-nums;
+    }
+    .timestamp {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .borrowed-line {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin: -16px 0 24px;
+    }
+    .borrowed-line strong { font-weight: 700; }
+
+    /* Skeuomorphic: a lit top edge, a mid-tone face, a darker base, and a
+       solid "edge" shadow that reads as physical thickness — pressing the
+       button pushes it down into that edge instead of just dimming it. */
+    button.action {
+      width: 100%;
+      min-height: 56px;
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.2);
+      cursor: pointer;
+      background: linear-gradient(180deg, var(--btn-light), var(--btn-mid) 55%, var(--btn-dark));
+      box-shadow:
+        0 3px 0 var(--btn-edge),
+        0 7px 14px rgba(0,0,0,0.18),
+        inset 0 1px 0 rgba(255,255,255,0.5),
+        inset 0 -10px 14px -10px rgba(0,0,0,0.15);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    }
+    button.action:hover { filter: brightness(1.04); }
+    button.action:active {
+      transform: translateY(3px);
+      box-shadow:
+        0 0 0 var(--btn-edge),
+        0 2px 6px rgba(0,0,0,0.15),
+        inset 0 2px 6px rgba(0,0,0,0.3);
+    }
+    button.action:disabled {
+      opacity: 0.55;
+      cursor: default;
+      filter: none;
+      transform: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.3);
+    }
+    button.action.blue { --btn-light: #5eaeed; --btn-mid: #1e88e5; --btn-dark: #1672c4; --btn-edge: #125a94; }
+    button.action.green { --btn-light: #6fc384; --btn-mid: #43a047; --btn-dark: #368239; --btn-edge: #2b6b2e; }
+    button.action.red { --btn-light: #ef7873; --btn-mid: #e53935; --btn-dark: #c62c28; --btn-edge: #9c211e; }
+
+    /* Processing state: stays legible (not just greyed-out-disabled) and
+       pulses gently so an in-flight action reads as "working", not stuck. */
+    button.action.is-loading,
+    .modal-btn.is-loading {
+      opacity: 1;
+      animation: btn-processing-pulse 1.1s ease-in-out infinite;
+    }
+    @keyframes btn-processing-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.75; }
+    }
+    .btn-spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      margin-right: 8px;
+      vertical-align: -2px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: btn-spin 0.6s linear infinite;
+    }
+    @keyframes btn-spin { to { transform: rotate(360deg); } }
+
+    .id-picker,
+    .switch-pack {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid #eee;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .id-picker select,
+    .switch-pack select {
+      margin-top: 8px;
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      font-size: 14px;
+      text-align: center;
+      background: #fff;
+      color: var(--text);
+      appearance: auto;
+      transition: border-color 0.15s ease;
+    }
+    .id-picker select:focus,
+    .switch-pack select:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+    .id-picker button,
+    .switch-pack button {
+      margin-top: 8px;
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #d7dade;
+      background: linear-gradient(180deg, #fcfcfd, #eef0f3 60%, #e3e5e9);
+      box-shadow: 0 2px 0 #c7cad0, 0 4px 8px rgba(0,0,0,0.06), inset 0 1px 0 #fff;
+      color: #333;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    }
+    .id-picker button:hover,
+    .switch-pack button:hover { background: linear-gradient(180deg, #ffffff, #f2f3f6 60%, #e8eaee); }
+    .id-picker button:active,
+    .switch-pack button:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #c7cad0, 0 1px 3px rgba(0,0,0,0.08), inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    /* ---- Snowman-building loading animation ---- */
+    .spinner {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      height: 92px;
+      margin: 16px auto;
+    }
+    .spinner.compact {
+      height: 56px;
+      margin: 10px auto;
+    }
+    .spinner.compact .snowman { transform: scale(0.6); }
+
+    .snowman {
+      position: relative;
+      width: 60px;
+      height: 86px;
+    }
+    .snow-ball {
+      position: absolute;
+      left: 50%;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #dbe2e8;
+      box-shadow: inset -3px -3px 0 rgba(0,0,0,0.04);
+      opacity: 0;
+      transform: translateX(-50%) scale(0);
+      animation: snow-pop 2.6s ease-in-out infinite;
+    }
+    .snow-bottom { width: 40px; height: 40px; bottom: 0; }
+    .snow-middle { width: 30px; height: 30px; bottom: 34px; animation-delay: 0.28s; }
+    .snow-head   { width: 22px; height: 22px; bottom: 58px; animation-delay: 0.56s; }
+
+    .snow-hat {
+      position: absolute;
+      left: 50%;
+      bottom: 77px;
+      width: 22px;
+      height: 6px;
+      background: #2b2b2b;
+      border-radius: 1px;
+      opacity: 0;
+      transform: translateX(-50%) scale(0);
+      animation: snow-pop 2.6s ease-in-out infinite 0.84s;
+    }
+    .snow-hat::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: 100%;
+      transform: translateX(-50%);
+      width: 13px;
+      height: 9px;
+      background: #2b2b2b;
+      border-radius: 2px 2px 0 0;
+    }
+
+    .snow-face {
+      position: absolute;
+      left: 50%;
+      bottom: 65px;
+      width: 14px;
+      height: 4px;
+      opacity: 0;
+      transform: translateX(-50%) scale(0);
+      animation: snow-pop 2.6s ease-in-out infinite 0.84s;
+    }
+    .snow-face::before,
+    .snow-face::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 2px;
+      height: 2px;
+      background: #333;
+      border-radius: 50%;
+    }
+    .snow-face::before { left: 2px; }
+    .snow-face::after { right: 2px; }
+    .snow-nose {
+      position: absolute;
+      left: 50%;
+      bottom: 63px;
+      transform: translateX(-50%) scale(0);
+      opacity: 0;
+      width: 0;
+      height: 0;
+      border-top: 2px solid transparent;
+      border-bottom: 2px solid transparent;
+      border-left: 6px solid #e8823a;
+      animation: snow-pop 2.6s ease-in-out infinite 0.84s;
+    }
+
+    @keyframes snow-pop {
+      0%   { opacity: 0; transform: translateX(-50%) scale(0); }
+      10%  { opacity: 1; transform: translateX(-50%) scale(1.15); }
+      22%  { opacity: 1; transform: translateX(-50%) scale(1); }
+      82%  { opacity: 1; transform: translateX(-50%) scale(1); }
+      100% { opacity: 0; transform: translateX(-50%) scale(0); }
+    }
+
+    /* Rare easter egg (see rollNoseGag()): the carrot pops off mid-build,
+       takes a little tumble, then hops back into place — same overall
+       timing as the normal snow-pop animation, just a detour in the middle. */
+    .snow-nose.nose-drop { animation-name: snow-nose-drop-gag; }
+    @keyframes snow-nose-drop-gag {
+      0%   { opacity: 0; transform: translateX(-50%) translateY(0) rotate(0deg) scale(0); }
+      10%  { opacity: 1; transform: translateX(-50%) translateY(0) rotate(0deg) scale(1.15); }
+      22%  { opacity: 1; transform: translateX(-50%) translateY(0) rotate(0deg) scale(1); }
+      42%  { opacity: 1; transform: translateX(-50%) translateY(0) rotate(0deg) scale(1); }
+      55%  { opacity: 1; transform: translateX(-50%) translateY(22px) rotate(55deg) scale(1); }
+      68%  { opacity: 1; transform: translateX(-50%) translateY(22px) rotate(55deg) scale(1); }
+      78%  { opacity: 1; transform: translateX(-50%) translateY(0) rotate(0deg) scale(1.1); }
+      82%  { opacity: 1; transform: translateX(-50%) translateY(0) rotate(0deg) scale(1); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(0) rotate(0deg) scale(0); }
+    }
+
+    .error {
+      color: var(--red);
+      font-size: 14px;
+      margin-top: 12px;
+    }
+
+    /* ---- All Packs tab ---- */
+    .all-view-header {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .refresh-btn {
+      border: 1px solid #d7dade;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+      background: linear-gradient(180deg, #fcfcfd, #eef0f3 60%, #e3e5e9);
+      box-shadow: 0 2px 0 #c7cad0, 0 3px 6px rgba(0,0,0,0.06), inset 0 1px 0 #fff;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    }
+    .refresh-btn:hover { background: linear-gradient(180deg, #ffffff, #f2f3f6 60%, #e8eaee); }
+    .refresh-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #c7cad0, inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .pack-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+    .pack-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f8f9fb;
+      border: none;
+      width: 100%;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .pack-row:hover { background: #f0f2f5; }
+    .pack-row:active { opacity: 0.85; transform: scale(0.995); }
+    .pack-row-info { min-width: 0; }
+    .pack-row-name {
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pack-row-id {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pack-row-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .badge-sm {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .badge-sm.FREEZING { background: var(--red); }
+    .badge-sm.READY { background: var(--green); }
+    .badge-sm.IN_USE { background: var(--grey); }
+    .pack-row-time {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .all-empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 30px 0;
+      text-align: center;
+    }
+
+    /* ---- Usage Stats tab ---- */
+    /* A single sliding segmented toggle (one control, not two separate
+       buttons) — a thumb slides between "Uses" and "Hours Frozen". */
+    .util-toggle {
+      position: relative;
+      display: flex;
+      width: 190px;
+      max-width: 100%;
+      background: #eef0f3;
+      border: 1px solid #d7dade;
+      border-radius: 999px;
+      padding: 3px;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .util-toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: calc(50% - 3px);
+      height: calc(100% - 6px);
+      border-radius: 999px;
+      background: linear-gradient(180deg, #4a9eea, var(--blue) 55%, #1672c4);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.18);
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 0;
+    }
+    .util-toggle.metric-hours .util-toggle-thumb {
+      transform: translateX(100%);
+    }
+    .util-toggle-option {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .util-toggle-option.active { color: #fff; }
+
+    /* Vertical bar chart: utilization count (or hours) on the Y axis,
+       month on the X axis. Fixed height, columns bottom-aligned so bars
+       share a common baseline — a fixed 6-month window keeps it compact
+       enough to never need scrolling on a phone. */
+    .util-chart {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 6px;
+      height: 130px;
+    }
+    .util-bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      min-width: 0;
+    }
+    .util-bar-value {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 5px;
+      font-variant-numeric: tabular-nums;
+      height: 14px;
+    }
+    .util-bar {
+      width: 60%;
+      max-width: 32px;
+      min-height: 3px;
+      border-radius: 6px 6px 3px 3px;
+      background: linear-gradient(180deg, #5eaeed, var(--blue));
+      box-shadow: inset 0 -6px 10px -6px rgba(0,0,0,0.15);
+      transition: height 0.5s ease;
+    }
+    .util-bar-month {
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* ---- Per-pack breakdown + outlier flagging ---- */
+    .util-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 16px 0 8px;
+      padding-top: 12px;
+      border-top: 1px solid #eee;
+    }
+    .util-stat-tiles {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .util-stat-tile {
+      flex: 1;
+      background: #f8f9fb;
+      border-radius: 10px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .util-stat-tile-value {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .util-stat-tile-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-top: 1px;
+    }
+
+    /* Fixed, comfortable row sizing (not shrunk to fit) — legibility takes
+       priority over avoiding scroll here. A capped max-height plus
+       overflow-y:auto turns this into its own scrollable pane so the rest
+       of the tab (toggle, stat tiles, monthly chart) stays put while you
+       scroll through every pack. */
+    .util-pack-chart {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 260px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      text-align: left;
+      padding-right: 4px; /* keeps the scrollbar from overlapping the value text */
+      scrollbar-width: thin;
+      scrollbar-color: #c7cad0 transparent;
+    }
+    .util-pack-chart::-webkit-scrollbar { width: 6px; }
+    .util-pack-chart::-webkit-scrollbar-track { background: transparent; }
+    .util-pack-chart::-webkit-scrollbar-thumb { background: #c7cad0; border-radius: 999px; }
+    .util-pack-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .util-pack-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      line-height: 1.2;
+      font-size: 13px;
+    }
+    .util-pack-name {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .util-pack-value {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-weight: 600;
+    }
+    .util-pack-track {
+      height: 12px;
+      background: #eef0f3;
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .util-pack-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5eaeed, var(--blue));
+      transition: width 0.5s ease;
+    }
+    .util-pack-fill.flag-high { background: linear-gradient(90deg, #f6a85c, #e8823a); }
+    .util-pack-fill.flag-low { background: linear-gradient(90deg, #b9c0c7, #8b9299); }
+    .util-flag-icon { font-size: 10px; flex-shrink: 0; }
+
+    .util-flagged {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .util-flag-chip {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .util-flag-chip.high { background: #fdf0e4; color: #b0591a; border: 1px solid #f3d2ae; }
+    .util-flag-chip.low { background: #eef0f2; color: #5c636b; border: 1px solid #d7dade; }
+    .util-flag-none {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .pack-row.pack-row-current {
+      background: #e8f1fc;
+      box-shadow: inset 0 0 0 1.5px var(--blue);
+    }
+    .pack-row.pack-row-current:hover { background: #ddebfa; }
+    .pack-row-current-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .copy-link-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 4px 8px;
+      margin: 14px 0 0;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .copy-link-btn:hover { color: var(--text); }
+
+    /* ---- Toast confirmation ---- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%) translateY(12px);
+      background: #1a1a1a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ---- Name-entry modal (mandatory borrower name on removal) ---- */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 22, 26, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 200;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 320px;
+      background: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.3);
+      padding: 22px;
+      text-align: left;
+      animation: card-in 0.2s ease both;
+    }
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .modal-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .required-mark {
+      color: var(--red);
+      font-weight: 700;
+    }
+    .required-badge {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--red);
+      background: #fdeceb;
+      border: 1px solid #f3c6c3;
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+    .modal-card input {
+      width: 100%;
+      padding: 11px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .modal-card input:focus { outline: none; border-color: var(--blue); }
+    /* Mandatory-field cue: a visible red ring while empty, not just on
+       failed submit — so the requirement is obvious before you even try. */
+    .modal-card input:required:invalid {
+      border-color: #e8b4b1;
+      box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.08);
+    }
+    .modal-card input.shake {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.15);
+      animation: modal-shake 0.35s ease;
+    }
+    @keyframes modal-shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    .modal-error {
+      color: var(--red);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .modal-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    }
+    .modal-btn.secondary {
+      border: 1px solid #d7dade;
+      background: linear-gradient(180deg, #fcfcfd, #eef0f3 60%, #e3e5e9);
+      box-shadow: 0 2px 0 #c7cad0, inset 0 1px 0 #fff;
+      color: #333;
+    }
+    .modal-btn.secondary:hover { background: linear-gradient(180deg, #ffffff, #f2f3f6 60%, #e8eaee); }
+    .modal-btn.primary {
+      border: 1px solid rgba(0,0,0,0.08);
+      background: linear-gradient(180deg, #4a9eea, var(--blue) 55%, #1672c4);
+      box-shadow: 0 2px 0 #125a94, inset 0 1px 0 rgba(255,255,255,0.4);
+      color: #fff;
+    }
+    /* Confirm stays visibly inert until a name is entered — the button
+       itself communicates that this step can't be skipped. */
+    .modal-btn.primary:disabled {
+      background: #d7dade;
+      box-shadow: none;
+      color: #9aa0a8;
+      cursor: not-allowed;
+    }
+    /* While actually submitting (not just "empty field"), keep the button
+       looking like its normal blue self plus a spinner, not greyed-out —
+       specificity needs to beat .modal-btn.primary:disabled above. */
+    .modal-btn.primary.is-loading:disabled {
+      background: linear-gradient(180deg, #4a9eea, var(--blue) 55%, #1672c4);
+      color: #fff;
+      cursor: default;
+    }
+    .modal-btn:disabled { cursor: not-allowed; opacity: 0.7; }
+    .modal-btn:active {
+      transform: translateY(2px);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+    }
+    .modal-btn:disabled:active { transform: none; box-shadow: none; }
+    /* Attribution credit at the bottom of the main card: small and muted
+       so it never competes with the status or action button. */
+    .attribution {
+      margin-top: 22px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(0,0,0,0.08);
+      font-size: 12px;
+      color: #8a94a0;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card" id="card">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabSingleBtn" onclick="showTab('single')">This Pack</button>
+      <button class="tab-btn" id="tabAllBtn" onclick="showTab('all')">Check Emcool Status</button>
+    </div>
+
+    <div id="singleView">
+      <div class="spinner" id="spinner" style="display:<?= (hasInitialData || !packId) ? 'none' : 'flex' ?>;">
+        <div class="snowman">
+          <div class="snow-ball snow-bottom"></div>
+          <div class="snow-ball snow-middle"></div>
+          <div class="snow-ball snow-head"></div>
+          <div class="snow-hat"></div>
+          <div class="snow-face"></div>
+          <div class="snow-nose"></div>
+        </div>
+      </div>
+
+      <div id="content" style="display:<?= hasInitialData ? 'block' : 'none' ?>;">
+        <p class="pack-id" id="packIdLabel">—</p>
+
+        <div id="badge" class="badge">—</div>
+        <div class="overachiever-badge" id="overachieverBadge" style="display:none;">🥶 Overachiever — been ready a while!</div>
+
+        <div id="countdownBlock">
+          <div class="countdown" id="countdown">--:--:--</div>
+        </div>
+
+        <div class="timestamp" id="timestampLine"></div>
+        <div class="borrowed-line" id="borrowedLine" style="display:none;"></div>
+
+        <button class="action" id="actionBtn"></button>
+
+        <div class="switch-pack">
+          <div class="switch-pack-label">Switch to a different pack</div>
+          <select id="switchSelect" onchange="switchPack()">
+            <option value="">Select a pack…</option>
+          </select>
+        </div>
+
+        <button class="copy-link-btn" id="copyLinkBtn" onclick="copyPackLink()" style="display:<?= scriptUrl ? 'inline-block' : 'none' ?>;">Copy link to this pack</button>
+
+        <div class="error" id="errorLine" style="display:none;"></div>
+      </div>
+
+      <div class="id-picker" id="idPicker" style="display:<?= !packId ? 'block' : 'none' ?>;">
+        <div>No pack ID in URL. Select one to test:</div>
+        <select id="idSelect">
+          <option value="">Select a pack…</option>
+        </select>
+        <button onclick="loadWithTypedId()">Load Pack</button>
+      </div>
+    </div>
+
+    <div id="allView" style="display:none;">
+      <div class="all-view-header">
+        <button class="refresh-btn" onclick="fetchAllStatuses()">Refresh</button>
+      </div>
+      <div class="spinner compact" id="allSpinner" style="display:none;">
+        <div class="snowman">
+          <div class="snow-ball snow-bottom"></div>
+          <div class="snow-ball snow-middle"></div>
+          <div class="snow-ball snow-head"></div>
+          <div class="snow-hat"></div>
+          <div class="snow-face"></div>
+          <div class="snow-nose"></div>
+        </div>
+      </div>
+      <div class="pack-list" id="allList"></div>
+      <div class="error" id="allErrorLine" style="display:none;"></div>
+    </div>
+
+    <div id="utilView" style="display:none;">
+      <div class="all-view-header">
+        <div class="util-toggle" id="utilToggle">
+          <div class="util-toggle-thumb"></div>
+          <button type="button" class="util-toggle-option active" id="utilByUsesBtn" onclick="setUtilMetric('cycles')">Uses</button>
+          <button type="button" class="util-toggle-option" id="utilByHoursBtn" onclick="setUtilMetric('totalHours')">Hours Frozen</button>
+        </div>
+        <button class="refresh-btn" onclick="fetchUtilization()">Refresh</button>
+      </div>
+      <div class="spinner compact" id="utilSpinner" style="display:none;">
+        <div class="snowman">
+          <div class="snow-ball snow-bottom"></div>
+          <div class="snow-ball snow-middle"></div>
+          <div class="snow-ball snow-head"></div>
+          <div class="snow-hat"></div>
+          <div class="snow-face"></div>
+          <div class="snow-nose"></div>
+        </div>
+      </div>
+      <div class="util-chart" id="utilChart"></div>
+
+      <div class="util-section-title">Per Pack — vs. Average</div>
+      <div class="util-stat-tiles" id="utilStatTiles"></div>
+      <div class="util-pack-chart" id="utilPackChart"></div>
+      <div class="util-flagged" id="utilFlagged"></div>
+
+      <div class="error" id="utilErrorLine" style="display:none;"></div>
+    </div>
+
+    <? if (attribution) { ?>
+    <footer class="attribution"><?= attribution ?></footer>
+    <? } ?>
+  </div>
+
+
+  <button class="tab-icon-btn fab" id="tabUtilBtn" onclick="showTab('util')" title="Usage Stats" aria-label="Usage Stats">📊</button>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-overlay" id="nameModalOverlay" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-title">Who's taking this pack?</div>
+      <label class="modal-label" for="nameModalInput">
+        Your name <span class="required-mark" aria-hidden="true">*</span>
+        <span class="required-badge">Required</span>
+      </label>
+      <input type="text" id="nameModalInput" placeholder="e.g. Alex" maxlength="40" required
+             oninput="onNameModalInput()" onkeydown="if(event.key==='Enter')confirmNamePrompt()">
+      <div class="modal-error" id="nameModalError" style="display:none;">Name is required — please enter your name to continue.</div>
+      <div class="modal-actions">
+        <button class="modal-btn secondary" id="nameModalCancelBtn" onclick="closeNamePrompt()">Cancel</button>
+        <button class="modal-btn primary" id="nameModalConfirmBtn" onclick="confirmNamePrompt()" disabled>Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let PACK_ID = <?!= JSON.stringify(packId) ?>;
+    let currentStatus = null;
+    let tickTimer = null;
+    let lastDisplayedPackId = null;
+
+    // Easter egg threshold: a pack sitting READY for more than double its
+    // 24h freeze requirement gets a jokey "Overachiever" badge.
+    const OVERACHIEVER_THRESHOLD_MS = 48 * 60 * 60 * 1000;
+
+    // Server-embedded data (see Code.gs doGet) — lets the page render on
+    // first paint without waiting for a google.script.run round trip.
+    const INITIAL_STATUS = <?!= initialStatus ?>;
+    const INITIAL_LIST = <?!= initialList ?>;
+    const SCRIPT_URL = <?!= JSON.stringify(scriptUrl) ?>;
+    let initialListConsumed = false;
+
+    // Indexes INITIAL_LIST by packId so switching packs can render instantly
+    // from data we already have, instead of waiting on a fresh round trip.
+    const PACK_CACHE = {};
+    (INITIAL_LIST || []).forEach(s => { PACK_CACHE[s.packId] = s; });
+
+    function $(id) { return document.getElementById(id); }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+    }
+
+    // Easter egg: every time a loading snowman appears, its carrot nose
+    // tumbles off mid-build and hops back into place. Re-triggered every
+    // time so the animation restarts cleanly on each spinner showing.
+    function rollNoseGag(spinnerId) {
+      const spinner = $(spinnerId);
+      const nose = spinner && spinner.querySelector('.snow-nose');
+      if (!nose) return;
+      nose.classList.remove('nose-drop');
+      void nose.offsetWidth; // restart the animation cleanly if re-triggered
+      nose.classList.add('nose-drop');
+    }
+
+    // Briefly pulses the content card so a pack switch feels confirmed,
+    // even when it rendered instantly from cache.
+    function flashPackSwitched() {
+      const el = $('content');
+      el.classList.remove('pack-switched');
+      void el.offsetWidth; // force reflow so the animation restarts if re-triggered quickly
+      el.classList.add('pack-switched');
+    }
+
+    // ---------- Toast confirmations ----------
+
+    let toastTimer = null;
+    function showToast(message) {
+      const el = $('toast');
+      el.textContent = message;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    // ---------- Share link ----------
+
+    function copyPackLink() {
+      if (!SCRIPT_URL || !PACK_ID) return;
+      const link = SCRIPT_URL + '?id=' + encodeURIComponent(PACK_ID);
+      const onDone = () => showToast('🔗 Link copied');
+      const onFail = () => showToast('Could not copy — long-press to copy manually');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(onDone).catch(() => legacyCopy(link, onDone, onFail));
+      } else {
+        legacyCopy(link, onDone, onFail);
+      }
+    }
+
+    function legacyCopy(text, onDone, onFail) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy') ? onDone() : onFail();
+      } catch (e) {
+        onFail();
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ---------- Tab switching ----------
+
+    let utilFetched = false;
+
+    function showTab(tab) {
+      $('tabSingleBtn').classList.toggle('active', tab === 'single');
+      $('tabAllBtn').classList.toggle('active', tab === 'all');
+      $('tabUtilBtn').classList.toggle('active', tab === 'util');
+      $('singleView').style.display = tab === 'single' ? 'block' : 'none';
+      $('allView').style.display = tab === 'all' ? 'block' : 'none';
+      $('utilView').style.display = tab === 'util' ? 'block' : 'none';
+
+      if (tab === 'single') {
+        document.body.className = currentStatus ? ('status-' + effectiveStatus(currentStatus)) : '';
+        return;
+      }
+
+      document.body.className = ''; // neutral background outside the single-pack view
+
+      if (tab === 'all') {
+        if (!initialListConsumed && INITIAL_LIST) {
+          initialListConsumed = true;
+          onAllLoaded({ list: INITIAL_LIST });
+        } else {
+          fetchAllStatuses();
+        }
+      } else if (tab === 'util' && !utilFetched) {
+        utilFetched = true;
+        fetchUtilization();
+      }
+    }
+
+    // Resolves the three page-background/badge states: a FREEZING pack whose
+    // 24h timer has actually elapsed displays as READY even before the sheet
+    // status column catches up.
+    function effectiveStatus(s) {
+      if (s.status === 'FREEZING' && !s.isReady) return 'FREEZING';
+      if (s.status === 'IN_USE') return 'IN_USE';
+      return 'READY';
+    }
+
+    // ---------- Single pack view ----------
+
+    // Central entry point for switching to any pack (typed ID, dropdown, or
+    // clicking a row in "Check Emcool Status"). If we already have that
+    // pack cached (from the server-embedded INITIAL_LIST, or a previous
+    // fetch), render instantly with zero network wait, then quietly
+    // reconcile with the live sheet in the background — no spinner, no
+    // visible re-render unless the data actually changed. Only shows the
+    // spinner for a pack we've genuinely never seen before.
+    function selectPack(id) {
+      PACK_ID = id;
+      $('idPicker').style.display = 'none';
+
+      const cached = PACK_CACHE[id];
+      if (cached) {
+        $('spinner').style.display = 'none';
+        $('content').style.display = 'block';
+        onStatusLoaded(cached);
+        google.script.run
+          .withSuccessHandler(onStatusLoaded)
+          .withFailureHandler(() => {}) // keep showing cached data if the quiet refresh fails
+          .getPackStatus(id);
+      } else {
+        $('content').style.display = 'none';
+        $('spinner').style.display = 'flex';
+        rollNoseGag('spinner');
+        fetchStatus();
+      }
+    }
+
+    // Apps Script web apps render inside a sandboxed googleusercontent.com
+    // iframe, so window.location.href does not point at the friendly
+    // .../exec?id=... URL — rewriting it and navigating breaks the page.
+    // Instead, just fetch the selected pack's status directly, in place.
+    function loadWithTypedId() {
+      const id = $('idSelect').value;
+      if (!id) return;
+      selectPack(id);
+    }
+
+    // Populates both pack-picker dropdowns (the no-URL-id fallback and the
+    // "switch pack" control) so users pick from known IDs instead of typing
+    // them. Uses the server-embedded INITIAL_LIST when available (no round
+    // trip); falls back to a live fetch otherwise.
+    function populateDropdowns() {
+      if (INITIAL_LIST) {
+        renderPackOptions(INITIAL_LIST);
+      } else {
+        google.script.run
+          .withSuccessHandler(result => renderPackOptions((result && result.list) || []))
+          .withFailureHandler(() => {}) // dropdowns just stay with their placeholder on failure
+          .getPackStatus('');
+      }
+    }
+
+    function renderPackOptions(list) {
+      list.forEach(s => { PACK_CACHE[s.packId] = s; }); // keep the switch cache warm
+      const options = ['<option value="">Select a pack…</option>'];
+      list.forEach(s => {
+        const label = s.name ? (s.name + ' (' + s.packId + ')') : s.packId;
+        options.push('<option value="' + escapeHtml(s.packId) + '">' + escapeHtml(label) + '</option>');
+      });
+      const optionsHtml = options.join('');
+
+      const switchSelect = $('switchSelect');
+      switchSelect.innerHTML = optionsHtml;
+      if (currentStatus) switchSelect.value = currentStatus.packId;
+
+      $('idSelect').innerHTML = optionsHtml;
+    }
+
+    // Lets you swap to a different pack's status without leaving the page,
+    // available any time (not just when the URL is missing an id).
+    function switchPack() {
+      const id = $('switchSelect').value;
+      if (!id) return;
+      selectPack(id);
+    }
+
+    function fetchStatus() {
+      document.body.className = ''; // neutral background while loading
+      if (!PACK_ID) {
+        $('spinner').style.display = 'none';
+        $('idPicker').style.display = 'block';
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(onStatusLoaded)
+        .withFailureHandler(onError)
+        .getPackStatus(PACK_ID);
+    }
+
+    function onError(err) {
+      document.body.className = '';
+      $('spinner').style.display = 'none';
+      $('content').style.display = 'block';
+      $('errorLine').style.display = 'block';
+      $('errorLine').textContent = (err && err.message) ? err.message : String(err);
+      if (currentStatus) render(); // re-enables actionBtn if a doAction() call failed mid-update
+    }
+
+    function onStatusLoaded(status) {
+      if (status && status.error) {
+        onError({ message: status.error });
+        return;
+      }
+      const isNewPack = status.packId !== lastDisplayedPackId;
+      lastDisplayedPackId = status.packId;
+      currentStatus = status;
+      $('spinner').style.display = 'none';
+      $('content').style.display = 'block';
+      $('errorLine').style.display = 'none';
+      render();
+      // Only flash on an actual pack switch — not on the quiet background
+      // reconciliation fetch, and not on the once-a-second countdown tick.
+      if (isNewPack) flashPackSwitched();
+      if ($('switchSelect').options.length > 1) $('switchSelect').value = status.packId;
+      if (tickTimer) clearInterval(tickTimer);
+      tickTimer = setInterval(tick, 1000);
+    }
+
+    function fmtDuration(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
+    }
+
+    function fmtTimestamp(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return d.toLocaleString();
+    }
+
+    function render() {
+      const s = currentStatus;
+      $('packIdLabel').textContent = s.name ? (s.name + ' (' + s.packId + ')') : s.packId;
+      $('switchSelect').disabled = false; // re-enable after any in-flight action settles
+
+      document.body.className = 'status-' + effectiveStatus(s);
+
+      const badge = $('badge');
+      badge.className = 'badge ' + s.status;
+
+      const btn = $('actionBtn');
+      const countdownBlock = $('countdownBlock');
+
+      const borrowedLine = $('borrowedLine');
+      if (s.status === 'IN_USE' && s.borrowedBy) {
+        borrowedLine.style.display = 'block';
+        borrowedLine.innerHTML = 'Loaned to: <strong>' + escapeHtml(s.borrowedBy) + '</strong>';
+      } else {
+        borrowedLine.style.display = 'none';
+      }
+
+      const overachieverBadge = $('overachieverBadge');
+
+      if (s.status === 'IN_USE') {
+        badge.textContent = '📦 OUT OF FREEZER';
+        countdownBlock.style.display = 'none';
+        btn.className = 'action blue';
+        btn.textContent = 'Place in Freezer';
+        btn.disabled = false;
+        btn.onclick = () => { hapticTap(); doAction('PLACE'); };
+        $('timestampLine').textContent = s.lastRemoved ? ('Removed: ' + fmtTimestamp(s.lastRemoved)) : '';
+        overachieverBadge.style.display = 'none';
+
+      } else if (s.status === 'FREEZING' && !s.isReady) {
+        badge.textContent = '❄️ NOT READY (FREEZING)';
+        countdownBlock.style.display = 'block';
+        $('countdown').textContent = fmtDuration(s.remainingMs);
+        btn.className = 'action red';
+        btn.textContent = 'Remove Early';
+        btn.disabled = false;
+        btn.onclick = () => {
+          hapticTap();
+          if (confirm('Are you sure you want to remove from freezer?')) openNamePrompt();
+        };
+        $('timestampLine').textContent = s.lastPlaced ? ('Placed: ' + fmtTimestamp(s.lastPlaced)) : '';
+        overachieverBadge.style.display = 'none';
+
+      } else {
+        // FREEZING but elapsed >= 24h, or explicit READY
+        badge.className = 'badge READY';
+        badge.textContent = '✅ READY FOR USE';
+        countdownBlock.style.display = 'none';
+        btn.className = 'action green';
+        btn.textContent = 'Take Out of Freezer';
+        btn.disabled = false;
+        btn.onclick = () => { hapticTap(); openNamePrompt(); };
+        $('timestampLine').textContent = s.lastPlaced ? ('Placed: ' + fmtTimestamp(s.lastPlaced)) : '';
+        overachieverBadge.style.display = (s.elapsedMs >= OVERACHIEVER_THRESHOLD_MS) ? 'inline-block' : 'none';
+      }
+    }
+
+    function tick() {
+      if (!currentStatus || currentStatus.status !== 'FREEZING') return;
+      currentStatus.elapsedMs += 1000;
+      currentStatus.remainingMs = Math.max(0, currentStatus.remainingMs - 1000);
+      if (currentStatus.remainingMs <= 0) {
+        currentStatus.isReady = true;
+        clearInterval(tickTimer);
+      }
+      render();
+    }
+
+    // Vibration API — Android Chrome supports it, iOS Safari and desktop
+    // silently don't (navigator.vibrate is simply undefined there), so this
+    // is a no-op progressive enhancement rather than something to feature-
+    // detect around with a warning.
+    function hapticTap() {
+      if (navigator.vibrate) navigator.vibrate(15);
+    }
+    function hapticSuccess() {
+      if (navigator.vibrate) navigator.vibrate([15, 40, 15]);
+    }
+
+    function doAction(action, userName, onSettled) {
+      const btn = $('actionBtn');
+      btn.disabled = true;
+      btn.classList.add('is-loading');
+      btn.innerHTML = '<span class="btn-spinner"></span>Updating…';
+      $('switchSelect').disabled = true; // avoid a race with an in-flight update
+      google.script.run
+        .withSuccessHandler(status => {
+          onStatusLoaded(status);
+          if (!status || !status.error) {
+            showToast(action === 'PLACE' ? '❄️ Placed in freezer' : '✅ Removed from freezer');
+            flashPackSwitched(); // extra "this just changed" cue, on top of the toast
+            hapticSuccess();
+          }
+          if (onSettled) onSettled();
+        })
+        .withFailureHandler(err => {
+          onError(err);
+          if (onSettled) onSettled();
+        })
+        .updatePackStatus(PACK_ID, action, userName || '');
+    }
+
+    // ---------- Name-entry modal (mandatory borrower name on removal) ----------
+
+    function openNamePrompt() {
+      const input = $('nameModalInput');
+      input.value = '';
+      input.disabled = false;
+      input.classList.remove('shake');
+      $('nameModalError').style.display = 'none';
+      $('nameModalCancelBtn').disabled = false;
+      const confirmBtn = $('nameModalConfirmBtn');
+      confirmBtn.disabled = true;
+      confirmBtn.classList.remove('is-loading');
+      confirmBtn.textContent = 'Confirm';
+      $('nameModalOverlay').style.display = 'flex';
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeNamePrompt() {
+      $('nameModalOverlay').style.display = 'none';
+    }
+
+    // Live mandatory-field cue: Confirm stays disabled until there's
+    // actually a name typed in, rather than only complaining after the fact.
+    function onNameModalInput() {
+      $('nameModalConfirmBtn').disabled = !$('nameModalInput').value.trim();
+    }
+
+    function confirmNamePrompt() {
+      const input = $('nameModalInput');
+      const name = input.value.trim();
+      if (!name) {
+        $('nameModalError').style.display = 'block';
+        input.classList.remove('shake');
+        void input.offsetWidth; // restart the animation if triggered again
+        input.classList.add('shake');
+        input.focus();
+        return;
+      }
+      // Show the "in progress" state right in the modal — the thing the
+      // user is actually looking at — rather than closing it immediately
+      // and leaving a gap before the underlying page shows anything.
+      hapticTap();
+      const confirmBtn = $('nameModalConfirmBtn');
+      confirmBtn.disabled = true;
+      confirmBtn.classList.add('is-loading');
+      confirmBtn.innerHTML = '<span class="btn-spinner"></span>Confirming…';
+      $('nameModalCancelBtn').disabled = true;
+      input.disabled = true;
+      doAction('REMOVE', name, closeNamePrompt);
+    }
+
+    // ---------- All packs (status dashboard) view ----------
+
+    function fetchAllStatuses() {
+      $('allSpinner').style.display = 'flex';
+      rollNoseGag('allSpinner');
+      $('allList').innerHTML = '';
+      $('allErrorLine').style.display = 'none';
+      google.script.run
+        .withSuccessHandler(onAllLoaded)
+        .withFailureHandler(onAllError)
+        .getPackStatus('');
+    }
+
+    function onAllError(err) {
+      $('allSpinner').style.display = 'none';
+      $('allErrorLine').style.display = 'block';
+      $('allErrorLine').textContent = (err && err.message) ? err.message : String(err);
+    }
+
+    function onAllLoaded(result) {
+      $('allSpinner').style.display = 'none';
+      if (result && result.error) {
+        onAllError({ message: result.error });
+        return;
+      }
+      const list = sortPacksForDisplay((result && result.list) || []);
+      list.forEach(s => { PACK_CACHE[s.packId] = s; }); // so tapping a row below is instant
+      if (!list.length) {
+        $('allList').innerHTML = '<div class="all-empty">No Emcool packs found.</div>';
+        return;
+      }
+      $('allList').innerHTML = list.map(renderPackRow).join('');
+    }
+
+    // Surfaces what someone opening this tab actually wants to know first:
+    // packs ready to grab right now, then soonest-to-be-ready, then ones
+    // already out in use.
+    function sortPacksForDisplay(list) {
+      const rank = s => {
+        const eff = effectiveStatus(s);
+        if (eff === 'READY') return 0;
+        if (eff === 'FREEZING') return 1;
+        return 2;
+      };
+      return [...list].sort((a, b) => {
+        const ra = rank(a), rb = rank(b);
+        if (ra !== rb) return ra - rb;
+        if (ra === 1) return a.remainingMs - b.remainingMs; // soonest-ready first
+        return 0;
+      });
+    }
+
+    function packRowInfo(s) {
+      if (s.status === 'IN_USE') {
+        return {
+          cls: 'IN_USE',
+          label: '📦 OUT OF FREEZER',
+          time: s.borrowedBy ? ('With ' + s.borrowedBy) : (s.lastRemoved ? ('Removed ' + fmtTimestamp(s.lastRemoved)) : '')
+        };
+      }
+      if (s.status === 'FREEZING' && !s.isReady) {
+        return {
+          cls: 'FREEZING',
+          label: '❄️ NOT READY',
+          time: fmtDuration(s.remainingMs) + ' left'
+        };
+      }
+      const isOverachiever = s.elapsedMs >= OVERACHIEVER_THRESHOLD_MS;
+      return {
+        cls: 'READY',
+        label: isOverachiever ? '✅ READY 🥶' : '✅ READY',
+        time: s.lastPlaced ? ('Placed ' + fmtTimestamp(s.lastPlaced)) : ''
+      };
+    }
+
+    function renderPackRow(s) {
+      const info = packRowInfo(s);
+      const name = escapeHtml(s.name || s.packId);
+      const id = escapeHtml(s.packId);
+      const isCurrent = s.packId === PACK_ID;
+      return '<button type="button" class="pack-row' + (isCurrent ? ' pack-row-current' : '') + '" onclick="jumpToPack(\'' + id + '\')">' +
+        '<div class="pack-row-info">' +
+          '<div class="pack-row-name">' + name + (isCurrent ? ' <span class="pack-row-current-label">Viewing</span>' : '') + '</div>' +
+          '<div class="pack-row-id">' + id + '</div>' +
+        '</div>' +
+        '<div class="pack-row-right">' +
+          '<span class="badge-sm ' + info.cls + '">' + escapeHtml(info.label) + '</span>' +
+          '<div class="pack-row-time">' + escapeHtml(info.time) + '</div>' +
+        '</div>' +
+      '</button>';
+    }
+
+    function jumpToPack(id) {
+      showTab('single');
+      selectPack(id);
+    }
+
+    // ---------- Usage Stats (utilization chart) view ----------
+
+    let utilData = []; // monthly buckets: { key, label, cycles, totalHours }
+    let packUtilData = []; // per-pack: { packId, name, cycles, totalHours }
+    let utilMetric = 'cycles'; // 'cycles' (number of uses) or 'totalHours'
+
+    function fetchUtilization() {
+      $('utilSpinner').style.display = 'flex';
+      rollNoseGag('utilSpinner');
+      $('utilChart').innerHTML = '';
+      $('utilStatTiles').innerHTML = '';
+      $('utilPackChart').innerHTML = '';
+      $('utilFlagged').innerHTML = '';
+      $('utilErrorLine').style.display = 'none';
+      google.script.run
+        .withSuccessHandler(onUtilLoaded)
+        .withFailureHandler(onUtilError)
+        .getMonthlyUtilization();
+      google.script.run
+        .withSuccessHandler(onPackUsageLoaded)
+        .withFailureHandler(() => {}) // the monthly chart's error handling covers the tab; this section just stays empty
+        .getPackUsageStats();
+    }
+
+    function onUtilError(err) {
+      $('utilSpinner').style.display = 'none';
+      $('utilErrorLine').style.display = 'block';
+      $('utilErrorLine').textContent = (err && err.message) ? err.message : String(err);
+    }
+
+    function onUtilLoaded(result) {
+      $('utilSpinner').style.display = 'none';
+      if (result && result.error) {
+        onUtilError({ message: result.error });
+        return;
+      }
+      utilData = (result && result.list) || [];
+      renderUtilChart();
+    }
+
+    function onPackUsageLoaded(result) {
+      if (result && result.error) return; // monthly chart already surfaces the real error
+      packUtilData = (result && result.list) || [];
+      renderPackSection();
+    }
+
+    function setUtilMetric(metric) {
+      utilMetric = metric;
+      $('utilToggle').classList.toggle('metric-hours', metric === 'totalHours');
+      $('utilByUsesBtn').classList.toggle('active', metric === 'cycles');
+      $('utilByHoursBtn').classList.toggle('active', metric === 'totalHours');
+      renderUtilChart();
+      renderPackSection();
+    }
+
+    // Vertical bar chart: utilization (uses or hours frozen) on the Y axis,
+    // month on the X axis. Always a fixed 6-column window (see
+    // UTILIZATION_MONTHS_BACK in Code.gs), so it's inherently bounded and
+    // never needs scrolling — bar heights are computed in px against a
+    // fixed max so they can't overflow the chart's fixed CSS height either.
+    function renderUtilChart() {
+      if (!utilData.length) {
+        $('utilChart').innerHTML = '<div class="all-empty">No usage data yet.</div>';
+        return;
+      }
+      const hasAnyActivity = utilData.some(b => b.cycles > 0);
+      if (!hasAnyActivity) {
+        $('utilChart').innerHTML = '<div class="all-empty">No activity logged yet — usage stats will appear here once packs have been placed and removed at least once.</div>';
+        return;
+      }
+
+      const MAX_BAR_PX = 85;
+      const max = Math.max(1, ...utilData.map(b => b[utilMetric]));
+
+      $('utilChart').innerHTML = utilData.map(b => {
+        const val = b[utilMetric];
+        const barPx = val > 0 ? Math.max(4, Math.round((val / max) * MAX_BAR_PX)) : 2;
+        const valueLabel = utilMetric === 'cycles' ? String(val) : (val + 'h');
+        return '<div class="util-bar-col">' +
+          '<div class="util-bar-value">' + (val > 0 ? escapeHtml(valueLabel) : '') + '</div>' +
+          '<div class="util-bar" style="height:' + barPx + 'px"></div>' +
+          '<div class="util-bar-month">' + escapeHtml(b.label) + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    // Mean and population standard deviation of a metric across all packs —
+    // the basis for flagging "abnormal" high/low usage below.
+    function computeMeanAndStdDev(values) {
+      const n = values.length;
+      if (!n) return { mean: 0, stdDev: 0 };
+      const mean = values.reduce((sum, v) => sum + v, 0) / n;
+      const variance = values.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / n;
+      return { mean: mean, stdDev: Math.sqrt(variance) };
+    }
+
+    function round1(n) { return Math.round(n * 10) / 10; }
+
+    // Renders the "Per Pack — vs. Average" section: three summary tiles, a
+    // per-pack bar chart, and chips for any pack flagged as abnormally high
+    // or low usage (more than one standard deviation from the mean). Rows
+    // use a fixed, legible size rather than shrinking to fit — the chart
+    // itself scrolls (see .util-pack-chart) once there are more packs than
+    // fit in view, instead of cramming everything into a fixed height.
+    function renderPackSection() {
+      if (!packUtilData.length) {
+        $('utilStatTiles').innerHTML = '';
+        $('utilPackChart').innerHTML = '<div class="all-empty">No Emcool packs found.</div>';
+        $('utilFlagged').innerHTML = '';
+        return;
+      }
+
+      const values = packUtilData.map(s => s[utilMetric]);
+      const { mean, stdDev } = computeMeanAndStdDev(values);
+      const max = Math.max(1, ...values);
+      const unit = utilMetric === 'cycles' ? '' : 'h';
+
+      // Only flag when there's enough spread to mean anything — otherwise
+      // (e.g. every pack used exactly twice) nothing is "abnormal".
+      const canFlag = packUtilData.length > 1 && stdDev > 0.01;
+      const highThreshold = mean + stdDev;
+      const lowThreshold = Math.max(0, mean - stdDev);
+
+      const withFlags = packUtilData.map(s => {
+        const v = s[utilMetric];
+        let flag = null;
+        if (canFlag) {
+          if (v > highThreshold) flag = 'high';
+          else if (v < lowThreshold) flag = 'low';
+        }
+        return Object.assign({ flag: flag }, s);
+      });
+
+      const highest = withFlags.reduce((a, b) => (b[utilMetric] > a[utilMetric] ? b : a));
+
+      $('utilStatTiles').innerHTML =
+        '<div class="util-stat-tile"><div class="util-stat-tile-value">' + round1(mean) + unit + '</div><div class="util-stat-tile-label">Avg / Pack</div></div>' +
+        '<div class="util-stat-tile"><div class="util-stat-tile-value">' + escapeHtml(highest.name) + '</div><div class="util-stat-tile-label">Most Used</div></div>' +
+        '<div class="util-stat-tile"><div class="util-stat-tile-value">' + withFlags.filter(s => s.flag).length + '</div><div class="util-stat-tile-label">Flagged</div></div>';
+
+      const container = $('utilPackChart');
+      container.innerHTML = withFlags.map(s => {
+        const v = s[utilMetric];
+        const pct = Math.round((v / max) * 100);
+        const valueLabel = (utilMetric === 'cycles' ? v : v) + unit;
+        const flagCls = s.flag === 'high' ? ' flag-high' : (s.flag === 'low' ? ' flag-low' : '');
+        const flagIcon = s.flag === 'high' ? '<span class="util-flag-icon">🔺</span>' : (s.flag === 'low' ? '<span class="util-flag-icon">🔻</span>' : '');
+        return '<div class="util-pack-row">' +
+          '<div class="util-pack-row-top">' +
+            '<span class="util-pack-name">' + flagIcon + escapeHtml(s.name) + '</span>' +
+            '<span class="util-pack-value">' + escapeHtml(valueLabel) + '</span>' +
+          '</div>' +
+          '<div class="util-pack-track"><div class="util-pack-fill' + flagCls + '" style="width:' + pct + '%"></div></div>' +
+        '</div>';
+      }).join('');
+
+      const flagged = withFlags.filter(s => s.flag);
+      $('utilFlagged').innerHTML = flagged.length
+        ? flagged.map(s => '<span class="util-flag-chip ' + s.flag + '">' + (s.flag === 'high' ? '🔺 ' : '🔻 ') + escapeHtml(s.name) + '</span>').join('')
+        : '<div class="util-flag-none">No unusual usage patterns detected.</div>';
+    }
+
+    // ---------- Init ----------
+    // Use server-embedded data when available (instant render, no round
+    // trip). Only fall back to a live fetch if the server couldn't read the
+    // sheet (e.g. setupSheets() hasn't run yet) or no id was in the URL.
+    rollNoseGag('spinner'); // covers the case where the server rendered the spinner already visible
+    if (PACK_ID && INITIAL_STATUS) {
+      onStatusLoaded(INITIAL_STATUS);
+    } else if (PACK_ID) {
+      fetchStatus();
+    }
+    populateDropdowns();
+
+    // Quietly keeps whichever view is open in sync with the sheet, so a tab
+    // left open on a shared/kitchen device doesn't drift out of date if
+    // someone else updates a pack elsewhere. No spinner, no visible
+    // disruption — same silent-reconcile pattern as selectPack(). Skips
+    // work while the tab isn't visible.
+    setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      if ($('singleView').style.display !== 'none' && PACK_ID) {
+        google.script.run.withSuccessHandler(onStatusLoaded).withFailureHandler(() => {}).getPackStatus(PACK_ID);
+      } else if ($('allView').style.display !== 'none') {
+        google.script.run.withSuccessHandler(onAllLoaded).withFailureHandler(() => {}).getPackStatus('');
+      } else if ($('utilView').style.display !== 'none') {
+        google.script.run.withSuccessHandler(onUtilLoaded).withFailureHandler(() => {}).getMonthlyUtilization();
+        google.script.run.withSuccessHandler(onPackUsageLoaded).withFailureHandler(() => {}).getPackUsageStats();
+      }
+    }, 30000);
+  </script>
+
+</body>
+</html>

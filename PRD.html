@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emcool Tracker — PRD v1.3</title>
+<style>
+:root{--ink:#1f2328;--muted:#59636e;--line:#e3e6ea;--accent:#1e88e5;--bg:#fff;--soft:#f6f8fa}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+nav{position:sticky;top:0;z-index:2;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px}
+nav a{color:var(--muted);text-decoration:none;white-space:nowrap} nav a:hover{color:var(--accent)}
+main{max-width:900px;margin:0 auto;padding:24px 20px 80px}
+h1{font-size:30px;line-height:1.2;margin:16px 0 18px}
+h2{font-size:22px;margin:40px 0 12px;padding-top:8px;scroll-margin-top:60px}
+h3{font-size:18px;margin:28px 0 8px;scroll-margin-top:60px}
+p{margin:10px 0} ul,ol{padding-left:22px} li{margin:4px 0}
+hr{border:0;border-top:1px solid var(--line);margin:32px 0}
+code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:5px}
+blockquote{margin:16px 0;padding:12px 16px;border-left:4px solid var(--accent);background:#eef5fd;border-radius:0 8px 8px 0}
+.tw{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft)} tbody tr:nth-child(even) td{background:#fbfcfd}
+figure{margin:18px 0;text-align:center} figure svg{width:100%;height:auto;max-width:100%;border:1px solid var(--line);border-radius:12px}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+@media print{nav{display:none} h2{break-before:auto} figure,table{break-inside:avoid}}
+</style></head><body>
+<nav><a href="#1-why-this-exists">1. Why this exists</a><a href="#2-how-it-works">2. How it works</a><a href="#3-what-s-on-screen">3. What's on screen</a><a href="#4-where-the-data-lives">4. Where the data lives</a><a href="#5-setting-it-up-one-time-about-15-minutes">5. Setting it up (one time, about 15 minutes)</a><a href="#6-requirements-checklist">6. Requirements checklist</a><a href="#7-faq">7. FAQ</a><a href="#8-troubleshooting">8. Troubleshooting</a><a href="#9-roadmap-not-built-yet">9. Roadmap (not built yet)</a><a href="#appendix-technical-notes-for-whoever-maintains-it">Appendix: technical notes (for whoever maintains it)</a></nav>
+<main>
+<h1 id="emcool-tracker-product-requirements-prd">Emcool Tracker — Product Requirements (PRD)</h1>
+<div class="tw"><table><tbody><tr><td><strong>Author</strong></td><td>Clarence Lee</td></tr><tr><td><strong>Version</strong></td><td>1.3 (matches the v20 build)</td></tr><tr><td><strong>Updated</strong></td><td>14 Dec 2026</td></tr><tr><td><strong>Runs on</strong></td><td>Google Sheets + Google Apps Script (free, nothing to install)</td></tr><tr><td><strong>Freeze time</strong></td><td>24 hours</td></tr></tbody></table></div>
+<blockquote><strong>In one line:</strong> tap the tag on an ice pack and the app tells you whether it's ready to use, starts its 24-hour freeze when you put it back, and records who took it.</blockquote>
+<hr>
+<h2 id="1-why-this-exists">1. Why this exists</h2>
+<p>Reusable Emcool ice packs need <strong>24 hours in the freezer</strong> before they're properly cold. In a shared freezer nobody knows which pack went in when, so people grab packs that aren't frozen yet or lose track of who has one.</p>
+<p><strong>Goals, most important first</strong></p>
+<ol><li><strong>Never wrong about "ready."</strong> The 24-hour rule is always applied correctly.</li><li><strong>Fast.</strong> The status shows the moment the page opens, even when several people use it at once.</li><li><strong>Clear when you're standing at the freezer.</strong> One colour, one badge, one button.</li><li><strong>Know who has what.</strong> Every pack taken out has a name attached.</li><li><strong>Spot problem packs.</strong> See which packs get used far more or far less than the others.</li></ol>
+<hr>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure><svg role="img" aria-label="How a pack moves through its life" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect width="760" height="320" fill="#fafbfc"/>
+<text x="380" y="34" font-size="20" fill="#222" font-weight="700" text-anchor="middle">How a pack moves through its life</text>
+<rect x="40" y="84" width="200" height="110" rx="16" fill="#fff" stroke="#616161" stroke-width="3"/><text x="140" y="126" font-size="30" fill="#000" font-weight="normal" text-anchor="middle">📦</text><text x="140" y="156" font-size="16" fill="#616161" font-weight="700" text-anchor="middle">OUT OF FREEZER</text><text x="140" y="178" font-size="12" fill="#555" font-weight="normal" text-anchor="middle">Someone is using it</text>
+<rect x="280" y="84" width="200" height="110" rx="16" fill="#fff" stroke="#c62828" stroke-width="3"/><text x="380" y="126" font-size="30" fill="#000" font-weight="normal" text-anchor="middle">❄️</text><text x="380" y="156" font-size="16" fill="#c62828" font-weight="700" text-anchor="middle">FREEZING</text><text x="380" y="178" font-size="12" fill="#555" font-weight="normal" text-anchor="middle">24-hour countdown</text>
+<rect x="520" y="84" width="200" height="110" rx="16" fill="#fff" stroke="#2e7d32" stroke-width="3"/><text x="620" y="126" font-size="30" fill="#000" font-weight="normal" text-anchor="middle">✅</text><text x="620" y="156" font-size="16" fill="#2e7d32" font-weight="700" text-anchor="middle">READY</text><text x="620" y="178" font-size="12" fill="#555" font-weight="normal" text-anchor="middle">Safe to use</text>
+<path d="M240,139 L278,139" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M480,139 L518,139" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M620,196 C620,300 140,300 140,196" fill="none" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M380,196 C380,250 200,256 160,204" fill="none" stroke="#c62828" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<text x="259" y="70" font-size="12" fill="#1e88e5" font-weight="700" text-anchor="middle">Place in Freezer</text>
+<text x="499" y="70" font-size="12" fill="#2e7d32" font-weight="700" text-anchor="middle">24 h pass</text>
+<text x="380" y="302" font-size="14" fill="#222" font-weight="700" text-anchor="middle">Take Out of Freezer  →  type your name</text>
+<text x="392" y="226" font-size="12" fill="#c62828" font-weight="700" text-anchor="start">Remove Early</text>
+<text x="392" y="240" font-size="11" fill="#c62828" font-weight="normal" text-anchor="start">(asks “Are you sure?”)</text>
+
+</svg>
+<figcaption>How a pack moves through its life</figcaption></figure>
+<p>A pack is always in one of three states:</p>
+<div class="tw"><table><thead><tr><th>State</th><th>What you see</th><th>The button</th><th>Rule</th></tr></thead><tbody><tr><td>❄️ <strong>Freezing</strong></td><td>Red tint + countdown</td><td><strong>Remove Early</strong></td><td>Asks "Are you sure?", then your name</td></tr><tr><td>✅ <strong>Ready</strong></td><td>Green tint</td><td><strong>Take Out of Freezer</strong></td><td>Asks for your name</td></tr><tr><td>📦 <strong>Out of freezer</strong></td><td>Grey tint + "Loaned to: <em>name</em>"</td><td><strong>Place in Freezer</strong></td><td>One tap, no name needed. Starts a fresh 24 h countdown</td></tr></tbody></table></div>
+<p>A Freezing pack turns Ready by itself once 24 hours have passed. The app goes by the time elapsed, not by what's written in the sheet.</p>
+<figure><svg role="img" aria-label="The three status screens" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 610" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<rect width="980" height="610" fill="#fafbfc"/><g transform="translate(20,40)">
+  <rect x="0" y="0" width="300" height="560" rx="34" fill="#1d1f23"/>
+  <rect x="10" y="10" width="280" height="540" rx="26" fill="#f6e4e4"/>
+  <rect x="110.0" y="16" width="80" height="8" rx="4" fill="#1d1f23"/>
+  <rect x="24" y="38" width="252" height="36" rx="10" fill="#eef1f4"/>
+  <rect x="28" y="42" width="122.0" height="28" rx="8" fill="#1e88e5"/>
+  <rect x="150.0" y="42" width="122.0" height="28" rx="8" fill="#dfe3e8"/>
+  <text x="89.0" y="61" font-size="12" fill="#fff" font-weight="600" text-anchor="middle">This Pack</text>
+  <text x="211.0" y="61" font-size="11" fill="#444" font-weight="600" text-anchor="middle">Check Emcool Status</text>
+  <text x="150" y="112" font-size="19" fill="#222" font-weight="700" text-anchor="middle">Large Gel Pack A</text>
+<text x="150" y="132" font-size="12" fill="#777" font-weight="normal" text-anchor="middle">PACK_01</text>
+<text x="150" y="150" font-size="11" fill="#1e88e5" font-weight="normal" text-anchor="middle">🔗 Copy link to this pack</text>
+<rect x="55" y="166" width="190" height="30" rx="15" fill="#c62828"/>
+<text x="150" y="186" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">❄️ NOT READY (FREEZING)</text>
+<text x="150" y="238" font-size="34" fill="#c62828" font-weight="700" text-anchor="middle">07:42:15</text>
+<text x="150" y="258" font-size="11" fill="#777" font-weight="normal" text-anchor="middle">until ready</text>
+<text x="150" y="282" font-size="11" fill="#666" font-weight="normal" text-anchor="middle">Placed 14 Dec, 9:15 AM</text>
+<rect x="40" y="300" width="220" height="48" rx="10" fill="#e57373"/><rect x="40" y="300" width="220" height="24.0" rx="10" fill="#fff" opacity=".12"/><text x="150.0" y="329.0" font-size="15" fill="#fff" font-weight="600" text-anchor="middle">Remove Early</text>
+<text x="40" y="392" font-size="11" fill="#555" font-weight="normal" text-anchor="start">Switch to a different pack</text>
+<rect x="40" y="400" width="160" height="32" rx="8" fill="#fff" stroke="#ccc"/>
+<text x="50" y="421" font-size="12" fill="#777" font-weight="normal" text-anchor="start">Select a pack… ▾</text>
+<rect x="208" y="400" width="52" height="32" rx="10" fill="#dfe3e8"/><rect x="208" y="400" width="52" height="16.0" rx="10" fill="#fff" opacity=".12"/><text x="234.0" y="420.0" font-size="12" fill="#333" font-weight="600" text-anchor="middle">Load</text>
+  <circle cx="254" cy="512" r="22" fill="#1e88e5"/>
+  <text x="254" y="518" font-size="18" fill="#fff" font-weight="normal" text-anchor="middle">📊</text>
+</g><text x="170" y="26" font-size="16" fill="#222" font-weight="700" text-anchor="middle">❄️ Freezing — wait</text><g transform="translate(340,40)">
+  <rect x="0" y="0" width="300" height="560" rx="34" fill="#1d1f23"/>
+  <rect x="10" y="10" width="280" height="540" rx="26" fill="#e3efe3"/>
+  <rect x="110.0" y="16" width="80" height="8" rx="4" fill="#1d1f23"/>
+  <rect x="24" y="38" width="252" height="36" rx="10" fill="#eef1f4"/>
+  <rect x="28" y="42" width="122.0" height="28" rx="8" fill="#1e88e5"/>
+  <rect x="150.0" y="42" width="122.0" height="28" rx="8" fill="#dfe3e8"/>
+  <text x="89.0" y="61" font-size="12" fill="#fff" font-weight="600" text-anchor="middle">This Pack</text>
+  <text x="211.0" y="61" font-size="11" fill="#444" font-weight="600" text-anchor="middle">Check Emcool Status</text>
+  <text x="150" y="112" font-size="19" fill="#222" font-weight="700" text-anchor="middle">Large Gel Pack A</text>
+<text x="150" y="132" font-size="12" fill="#777" font-weight="normal" text-anchor="middle">PACK_01</text>
+<text x="150" y="150" font-size="11" fill="#1e88e5" font-weight="normal" text-anchor="middle">🔗 Copy link to this pack</text>
+<rect x="55" y="166" width="190" height="30" rx="15" fill="#2e7d32"/>
+<text x="150" y="186" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">✅ READY FOR USE</text>
+<text x="150" y="232" font-size="13" fill="#2e7d32" font-weight="600" text-anchor="middle">Frozen for 26 h</text>
+<text x="150" y="256" font-size="11" fill="#666" font-weight="normal" text-anchor="middle">Placed 13 Dec, 7:00 AM</text>
+<rect x="40" y="300" width="220" height="48" rx="10" fill="#43a047"/><rect x="40" y="300" width="220" height="24.0" rx="10" fill="#fff" opacity=".12"/><text x="150.0" y="329.0" font-size="15" fill="#fff" font-weight="600" text-anchor="middle">Take Out of Freezer</text>
+<text x="40" y="392" font-size="11" fill="#555" font-weight="normal" text-anchor="start">Switch to a different pack</text>
+<rect x="40" y="400" width="160" height="32" rx="8" fill="#fff" stroke="#ccc"/>
+<text x="50" y="421" font-size="12" fill="#777" font-weight="normal" text-anchor="start">Select a pack… ▾</text>
+<rect x="208" y="400" width="52" height="32" rx="10" fill="#dfe3e8"/><rect x="208" y="400" width="52" height="16.0" rx="10" fill="#fff" opacity=".12"/><text x="234.0" y="420.0" font-size="12" fill="#333" font-weight="600" text-anchor="middle">Load</text>
+  <circle cx="254" cy="512" r="22" fill="#1e88e5"/>
+  <text x="254" y="518" font-size="18" fill="#fff" font-weight="normal" text-anchor="middle">📊</text>
+</g><text x="490" y="26" font-size="16" fill="#222" font-weight="700" text-anchor="middle">✅ Ready — grab it</text><g transform="translate(660,40)">
+  <rect x="0" y="0" width="300" height="560" rx="34" fill="#1d1f23"/>
+  <rect x="10" y="10" width="280" height="540" rx="26" fill="#e9ebee"/>
+  <rect x="110.0" y="16" width="80" height="8" rx="4" fill="#1d1f23"/>
+  <rect x="24" y="38" width="252" height="36" rx="10" fill="#eef1f4"/>
+  <rect x="28" y="42" width="122.0" height="28" rx="8" fill="#1e88e5"/>
+  <rect x="150.0" y="42" width="122.0" height="28" rx="8" fill="#dfe3e8"/>
+  <text x="89.0" y="61" font-size="12" fill="#fff" font-weight="600" text-anchor="middle">This Pack</text>
+  <text x="211.0" y="61" font-size="11" fill="#444" font-weight="600" text-anchor="middle">Check Emcool Status</text>
+  <text x="150" y="112" font-size="19" fill="#222" font-weight="700" text-anchor="middle">Large Gel Pack A</text>
+<text x="150" y="132" font-size="12" fill="#777" font-weight="normal" text-anchor="middle">PACK_01</text>
+<text x="150" y="150" font-size="11" fill="#1e88e5" font-weight="normal" text-anchor="middle">🔗 Copy link to this pack</text>
+<rect x="55" y="166" width="190" height="30" rx="15" fill="#616161"/>
+<text x="150" y="186" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">📦 OUT OF FREEZER</text>
+<text x="150" y="232" font-size="14" fill="#333" font-weight="700" text-anchor="middle">Loaned to: Sam</text>
+<text x="150" y="256" font-size="11" fill="#666" font-weight="normal" text-anchor="middle">Removed 14 Dec, 8:02 AM</text>
+<rect x="40" y="300" width="220" height="48" rx="10" fill="#1e88e5"/><rect x="40" y="300" width="220" height="24.0" rx="10" fill="#fff" opacity=".12"/><text x="150.0" y="329.0" font-size="15" fill="#fff" font-weight="600" text-anchor="middle">Place in Freezer</text>
+<text x="40" y="392" font-size="11" fill="#555" font-weight="normal" text-anchor="start">Switch to a different pack</text>
+<rect x="40" y="400" width="160" height="32" rx="8" fill="#fff" stroke="#ccc"/>
+<text x="50" y="421" font-size="12" fill="#777" font-weight="normal" text-anchor="start">Select a pack… ▾</text>
+<rect x="208" y="400" width="52" height="32" rx="10" fill="#dfe3e8"/><rect x="208" y="400" width="52" height="16.0" rx="10" fill="#fff" opacity=".12"/><text x="234.0" y="420.0" font-size="12" fill="#333" font-weight="600" text-anchor="middle">Load</text>
+  <circle cx="254" cy="512" r="22" fill="#1e88e5"/>
+  <text x="254" y="518" font-size="18" fill="#fff" font-weight="normal" text-anchor="middle">📊</text>
+</g><text x="810" y="26" font-size="16" fill="#222" font-weight="700" text-anchor="middle">📦 Out — someone has it</text>
+</svg>
+<figcaption>The three status screens</figcaption></figure>
+<hr>
+<h2 id="3-what-s-on-screen">3. What's on screen</h2>
+<h3 id="3-1-the-pack-page-this-pack-tab">3.1 The pack page ("This Pack" tab)</h3>
+<figure><svg role="img" aria-label="The pack page, labelled" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<rect width="720" height="600" fill="#fafbfc"/><g transform="translate(20,20)">
+  <rect x="0" y="0" width="300" height="560" rx="34" fill="#1d1f23"/>
+  <rect x="10" y="10" width="280" height="540" rx="26" fill="#e3efe3"/>
+  <rect x="110.0" y="16" width="80" height="8" rx="4" fill="#1d1f23"/>
+  <rect x="24" y="38" width="252" height="36" rx="10" fill="#eef1f4"/>
+  <rect x="28" y="42" width="122.0" height="28" rx="8" fill="#1e88e5"/>
+  <rect x="150.0" y="42" width="122.0" height="28" rx="8" fill="#dfe3e8"/>
+  <text x="89.0" y="61" font-size="12" fill="#fff" font-weight="600" text-anchor="middle">This Pack</text>
+  <text x="211.0" y="61" font-size="11" fill="#444" font-weight="600" text-anchor="middle">Check Emcool Status</text>
+  <text x="150" y="112" font-size="19" fill="#222" font-weight="700" text-anchor="middle">Large Gel Pack A</text>
+<text x="150" y="132" font-size="12" fill="#777" font-weight="normal" text-anchor="middle">PACK_01</text>
+<text x="150" y="150" font-size="11" fill="#1e88e5" font-weight="normal" text-anchor="middle">🔗 Copy link to this pack</text>
+<rect x="55" y="166" width="190" height="30" rx="15" fill="#2e7d32"/>
+<text x="150" y="186" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">✅ READY FOR USE</text>
+<text x="150" y="232" font-size="13" fill="#2e7d32" font-weight="600" text-anchor="middle">Frozen for 26 h</text>
+<text x="150" y="256" font-size="11" fill="#666" font-weight="normal" text-anchor="middle">Placed 13 Dec, 7:00 AM</text>
+<rect x="40" y="300" width="220" height="48" rx="10" fill="#43a047"/><rect x="40" y="300" width="220" height="24.0" rx="10" fill="#fff" opacity=".12"/><text x="150.0" y="329.0" font-size="15" fill="#fff" font-weight="600" text-anchor="middle">Take Out of Freezer</text>
+<text x="40" y="392" font-size="11" fill="#555" font-weight="normal" text-anchor="start">Switch to a different pack</text>
+<rect x="40" y="400" width="160" height="32" rx="8" fill="#fff" stroke="#ccc"/>
+<text x="50" y="421" font-size="12" fill="#777" font-weight="normal" text-anchor="start">Select a pack… ▾</text>
+<rect x="208" y="400" width="52" height="32" rx="10" fill="#dfe3e8"/><rect x="208" y="400" width="52" height="16.0" rx="10" fill="#fff" opacity=".12"/><text x="234.0" y="420.0" font-size="12" fill="#333" font-weight="600" text-anchor="middle">Load</text><circle cx="270" cy="112" r="13" fill="#ff8f00" stroke="#fff" stroke-width="2"/><text x="270" y="117" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">1</text><circle cx="260" cy="150" r="13" fill="#ff8f00" stroke="#fff" stroke-width="2"/><text x="260" y="155" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">2</text><circle cx="262" cy="181" r="13" fill="#ff8f00" stroke="#fff" stroke-width="2"/><text x="262" y="186" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">3</text><circle cx="272" cy="324" r="13" fill="#ff8f00" stroke="#fff" stroke-width="2"/><text x="272" y="329" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">4</text><circle cx="272" cy="416" r="13" fill="#ff8f00" stroke="#fff" stroke-width="2"/><text x="272" y="421" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">5</text>
+  <circle cx="254" cy="512" r="22" fill="#1e88e5"/>
+  <text x="254" y="518" font-size="18" fill="#fff" font-weight="normal" text-anchor="middle">📊</text>
+</g><circle cx="355" cy="90" r="15" fill="#ff8f00"/><text x="355" y="95" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">1</text><text x="380" y="95" font-size="15" fill="#222" font-weight="normal" text-anchor="start">Which pack you are looking at</text><circle cx="355" cy="152" r="15" fill="#ff8f00"/><text x="355" y="157" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">2</text><text x="380" y="157" font-size="15" fill="#222" font-weight="normal" text-anchor="start">Copy a link to text someone</text><circle cx="355" cy="214" r="15" fill="#ff8f00"/><text x="355" y="219" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">3</text><text x="380" y="219" font-size="15" fill="#222" font-weight="normal" text-anchor="start">Status badge (the page colour matches it)</text><circle cx="355" cy="276" r="15" fill="#ff8f00"/><text x="355" y="281" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">4</text><text x="380" y="281" font-size="15" fill="#222" font-weight="normal" text-anchor="start">The one button you need</text><circle cx="355" cy="338" r="15" fill="#ff8f00"/><text x="355" y="343" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">5</text><text x="380" y="343" font-size="15" fill="#222" font-weight="normal" text-anchor="start">Jump to another pack, no scan needed</text><circle cx="355" cy="400" r="15" fill="#1e88e5"/><text x="355" y="405" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">📊</text><text x="380" y="405" font-size="15" fill="#222" font-weight="normal" text-anchor="start">Usage Stats, from any screen</text>
+</svg>
+<figcaption>The pack page, labelled</figcaption></figure>
+<p>You can open a pack in four ways: <strong>tap its NFC tag</strong>, <strong>scan its QR code</strong>, <strong>pick it from the dropdown</strong>, or <strong>tap it in the Check Emcool Status list</strong>.</p>
+<h3 id="3-2-taking-a-pack-out">3.2 Taking a pack out</h3>
+<figure><svg role="img" aria-label="Taking a pack out in three steps" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 610" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<rect width="980" height="610" fill="#fafbfc"/><g transform="translate(20,40)">
+  <rect x="0" y="0" width="300" height="560" rx="34" fill="#1d1f23"/>
+  <rect x="10" y="10" width="280" height="540" rx="26" fill="#e3efe3"/>
+  <rect x="110.0" y="16" width="80" height="8" rx="4" fill="#1d1f23"/>
+  <rect x="24" y="38" width="252" height="36" rx="10" fill="#eef1f4"/>
+  <rect x="28" y="42" width="122.0" height="28" rx="8" fill="#1e88e5"/>
+  <rect x="150.0" y="42" width="122.0" height="28" rx="8" fill="#dfe3e8"/>
+  <text x="89.0" y="61" font-size="12" fill="#fff" font-weight="600" text-anchor="middle">This Pack</text>
+  <text x="211.0" y="61" font-size="11" fill="#444" font-weight="600" text-anchor="middle">Check Emcool Status</text>
+  <text x="150" y="112" font-size="19" fill="#222" font-weight="700" text-anchor="middle">Large Gel Pack A</text>
+<text x="150" y="132" font-size="12" fill="#777" font-weight="normal" text-anchor="middle">PACK_01</text>
+<text x="150" y="150" font-size="11" fill="#1e88e5" font-weight="normal" text-anchor="middle">🔗 Copy link to this pack</text>
+<rect x="55" y="166" width="190" height="30" rx="15" fill="#2e7d32"/>
+<text x="150" y="186" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">✅ READY FOR USE</text>
+<text x="150" y="232" font-size="13" fill="#2e7d32" font-weight="600" text-anchor="middle">Frozen for 26 h</text>
+<text x="150" y="256" font-size="11" fill="#666" font-weight="normal" text-anchor="middle">Placed 13 Dec, 7:00 AM</text>
+<rect x="40" y="300" width="220" height="48" rx="10" fill="#43a047"/><rect x="40" y="300" width="220" height="24.0" rx="10" fill="#fff" opacity=".12"/><text x="150.0" y="329.0" font-size="15" fill="#fff" font-weight="600" text-anchor="middle">Take Out of Freezer</text>
+<text x="40" y="392" font-size="11" fill="#555" font-weight="normal" text-anchor="start">Switch to a different pack</text>
+<rect x="40" y="400" width="160" height="32" rx="8" fill="#fff" stroke="#ccc"/>
+<text x="50" y="421" font-size="12" fill="#777" font-weight="normal" text-anchor="start">Select a pack… ▾</text>
+<rect x="208" y="400" width="52" height="32" rx="10" fill="#dfe3e8"/><rect x="208" y="400" width="52" height="16.0" rx="10" fill="#fff" opacity=".12"/><text x="234.0" y="420.0" font-size="12" fill="#333" font-weight="600" text-anchor="middle">Load</text><circle cx="272" cy="324" r="13" fill="#ff8f00" stroke="#fff" stroke-width="2"/><text x="272" y="329" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+  <circle cx="254" cy="512" r="22" fill="#1e88e5"/>
+  <text x="254" y="518" font-size="18" fill="#fff" font-weight="normal" text-anchor="middle">📊</text>
+</g><text x="170" y="26" font-size="15" fill="#222" font-weight="700" text-anchor="middle">1. Tap “Take Out of Freezer”</text><g transform="translate(340,40)">
+  <rect x="0" y="0" width="300" height="560" rx="34" fill="#1d1f23"/>
+  <rect x="10" y="10" width="280" height="540" rx="26" fill="#e3efe3"/>
+  <rect x="110.0" y="16" width="80" height="8" rx="4" fill="#1d1f23"/>
+  <rect x="24" y="38" width="252" height="36" rx="10" fill="#eef1f4"/>
+  <rect x="28" y="42" width="122.0" height="28" rx="8" fill="#1e88e5"/>
+  <rect x="150.0" y="42" width="122.0" height="28" rx="8" fill="#dfe3e8"/>
+  <text x="89.0" y="61" font-size="12" fill="#fff" font-weight="600" text-anchor="middle">This Pack</text>
+  <text x="211.0" y="61" font-size="11" fill="#444" font-weight="600" text-anchor="middle">Check Emcool Status</text>
+  <text x="150" y="112" font-size="19" fill="#222" font-weight="700" text-anchor="middle">Large Gel Pack A</text>
+<text x="150" y="132" font-size="12" fill="#777" font-weight="normal" text-anchor="middle">PACK_01</text>
+<text x="150" y="150" font-size="11" fill="#1e88e5" font-weight="normal" text-anchor="middle">🔗 Copy link to this pack</text>
+<rect x="55" y="166" width="190" height="30" rx="15" fill="#2e7d32"/>
+<text x="150" y="186" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">✅ READY FOR USE</text>
+<text x="150" y="232" font-size="13" fill="#2e7d32" font-weight="600" text-anchor="middle">Frozen for 26 h</text>
+<text x="150" y="256" font-size="11" fill="#666" font-weight="normal" text-anchor="middle">Placed 13 Dec, 7:00 AM</text>
+<rect x="40" y="300" width="220" height="48" rx="10" fill="#43a047"/><rect x="40" y="300" width="220" height="24.0" rx="10" fill="#fff" opacity=".12"/><text x="150.0" y="329.0" font-size="15" fill="#fff" font-weight="600" text-anchor="middle">Take Out of Freezer</text>
+<text x="40" y="392" font-size="11" fill="#555" font-weight="normal" text-anchor="start">Switch to a different pack</text>
+<rect x="40" y="400" width="160" height="32" rx="8" fill="#fff" stroke="#ccc"/>
+<text x="50" y="421" font-size="12" fill="#777" font-weight="normal" text-anchor="start">Select a pack… ▾</text>
+<rect x="208" y="400" width="52" height="32" rx="10" fill="#dfe3e8"/><rect x="208" y="400" width="52" height="16.0" rx="10" fill="#fff" opacity=".12"/><text x="234.0" y="420.0" font-size="12" fill="#333" font-weight="600" text-anchor="middle">Load</text>
+<rect x="10" y="10" width="280" height="540" rx="26" fill="#000" opacity=".45"/>
+<rect x="30" y="170" width="240" height="200" rx="16" fill="#fff"/>
+<text x="150" y="202" font-size="15" fill="#222" font-weight="700" text-anchor="middle">Who's taking this pack?</text>
+<rect x="200" y="214" width="56" height="18" rx="9" fill="#c62828"/>
+<text x="228" y="227" font-size="10" fill="#fff" font-weight="700" text-anchor="middle">Required</text>
+<rect x="46" y="240" width="208" height="38" rx="8" fill="#fff" stroke="#e57373" stroke-width="2"/>
+<text x="56" y="264" font-size="14" fill="#222" font-weight="normal" text-anchor="start">Sam|</text><rect x="46" y="300" width="98" height="40" rx="10" fill="#dfe3e8"/><rect x="46" y="300" width="98" height="20.0" rx="10" fill="#fff" opacity=".12"/><text x="95.0" y="324.3333333333333" font-size="13" fill="#333" font-weight="600" text-anchor="middle">Cancel</text><rect x="156" y="300" width="98" height="40" rx="10" fill="#43a047"/><rect x="156" y="300" width="98" height="20.0" rx="10" fill="#fff" opacity=".12"/><text x="205.0" y="324.3333333333333" font-size="13" fill="#fff" font-weight="600" text-anchor="middle">Confirm</text><circle cx="268" cy="258" r="13" fill="#ff8f00" stroke="#fff" stroke-width="2"/><text x="268" y="263" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+  <circle cx="254" cy="512" r="22" fill="#1e88e5"/>
+  <text x="254" y="518" font-size="18" fill="#fff" font-weight="normal" text-anchor="middle">📊</text>
+</g><text x="490" y="26" font-size="15" fill="#222" font-weight="700" text-anchor="middle">2. Type your name → Confirm</text><g transform="translate(660,40)">
+  <rect x="0" y="0" width="300" height="560" rx="34" fill="#1d1f23"/>
+  <rect x="10" y="10" width="280" height="540" rx="26" fill="#e9ebee"/>
+  <rect x="110.0" y="16" width="80" height="8" rx="4" fill="#1d1f23"/>
+  <rect x="24" y="38" width="252" height="36" rx="10" fill="#eef1f4"/>
+  <rect x="28" y="42" width="122.0" height="28" rx="8" fill="#1e88e5"/>
+  <rect x="150.0" y="42" width="122.0" height="28" rx="8" fill="#dfe3e8"/>
+  <text x="89.0" y="61" font-size="12" fill="#fff" font-weight="600" text-anchor="middle">This Pack</text>
+  <text x="211.0" y="61" font-size="11" fill="#444" font-weight="600" text-anchor="middle">Check Emcool Status</text>
+  <text x="150" y="112" font-size="19" fill="#222" font-weight="700" text-anchor="middle">Large Gel Pack A</text>
+<text x="150" y="132" font-size="12" fill="#777" font-weight="normal" text-anchor="middle">PACK_01</text>
+<text x="150" y="150" font-size="11" fill="#1e88e5" font-weight="normal" text-anchor="middle">🔗 Copy link to this pack</text>
+<rect x="55" y="166" width="190" height="30" rx="15" fill="#616161"/>
+<text x="150" y="186" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">📦 OUT OF FREEZER</text>
+<text x="150" y="232" font-size="14" fill="#333" font-weight="700" text-anchor="middle">Loaned to: Sam</text>
+<text x="150" y="256" font-size="11" fill="#666" font-weight="normal" text-anchor="middle">Removed 14 Dec, 8:02 AM</text>
+<rect x="40" y="300" width="220" height="48" rx="10" fill="#1e88e5"/><rect x="40" y="300" width="220" height="24.0" rx="10" fill="#fff" opacity=".12"/><text x="150.0" y="329.0" font-size="15" fill="#fff" font-weight="600" text-anchor="middle">Place in Freezer</text>
+<text x="40" y="392" font-size="11" fill="#555" font-weight="normal" text-anchor="start">Switch to a different pack</text>
+<rect x="40" y="400" width="160" height="32" rx="8" fill="#fff" stroke="#ccc"/>
+<text x="50" y="421" font-size="12" fill="#777" font-weight="normal" text-anchor="start">Select a pack… ▾</text>
+<rect x="208" y="400" width="52" height="32" rx="10" fill="#dfe3e8"/><rect x="208" y="400" width="52" height="16.0" rx="10" fill="#fff" opacity=".12"/><text x="234.0" y="420.0" font-size="12" fill="#333" font-weight="600" text-anchor="middle">Load</text><rect x="50" y="470" width="200" height="34" rx="17" fill="#323232"/><text x="150" y="492" font-size="12" fill="#fff" font-weight="600" text-anchor="middle">✅ Removed from freezer</text><circle cx="262" cy="228" r="13" fill="#ff8f00" stroke="#fff" stroke-width="2"/><text x="262" y="233" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+  <circle cx="254" cy="512" r="22" fill="#1e88e5"/>
+  <text x="254" y="518" font-size="18" fill="#fff" font-weight="normal" text-anchor="middle">📊</text>
+</g><text x="810" y="26" font-size="15" fill="#222" font-weight="700" text-anchor="middle">3. Done — everyone sees who has it</text>
+</svg>
+<figcaption>Taking a pack out in three steps</figcaption></figure>
+<ul><li>A name is <strong>required</strong>. <strong>Confirm</strong> stays greyed out until you type something. The box has a red border and a "Required" tag, and it shakes if you try to skip it.</li><li>A short message ("✅ Removed from freezer" / "❄️ Placed in freezer") confirms that the change was saved.</li><li>Putting a pack back clears the name.</li></ul>
+<h3 id="3-3-every-pack-at-once-check-emcool-status-tab">3.3 Every pack at once ("Check Emcool Status" tab)</h3>
+<figure><svg role="img" aria-label="The Check Emcool Status list" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 600" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<rect width="760" height="600" fill="#fafbfc"/><g transform="translate(20,20)">
+  <rect x="0" y="0" width="300" height="560" rx="34" fill="#1d1f23"/>
+  <rect x="10" y="10" width="280" height="540" rx="26" fill="#f5f7fa"/>
+  <rect x="110.0" y="16" width="80" height="8" rx="4" fill="#1d1f23"/>
+  <rect x="24" y="38" width="252" height="36" rx="10" fill="#eef1f4"/>
+  <rect x="28" y="42" width="122.0" height="28" rx="8" fill="#dfe3e8"/>
+  <rect x="150.0" y="42" width="122.0" height="28" rx="8" fill="#1e88e5"/>
+  <text x="89.0" y="61" font-size="12" fill="#444" font-weight="600" text-anchor="middle">This Pack</text>
+  <text x="211.0" y="61" font-size="11" fill="#fff" font-weight="600" text-anchor="middle">Check Emcool Status</text>
+  <text x="150" y="100" font-size="12" fill="#1e88e5" font-weight="600" text-anchor="middle">Refresh ⟳</text><rect x="24" y="116" width="252" height="60" rx="12" fill="#fff" stroke="#1e88e5" stroke-width="3"/><text x="36" y="140" font-size="13" fill="#222" font-weight="700" text-anchor="start">Large Gel Pack A</text><text x="36" y="160" font-size="11" fill="#666" font-weight="normal" text-anchor="start">Ready since 7:00 AM</text><rect x="180" y="128" width="88" height="20" rx="10" fill="#2e7d32"/><text x="224" y="142" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">✅ READY</text><rect x="24" y="186" width="252" height="60" rx="12" fill="#fff" stroke="#e0e0e0" stroke-width="1"/><text x="36" y="210" font-size="13" fill="#222" font-weight="700" text-anchor="start">Small Flexible Pack</text><text x="36" y="230" font-size="11" fill="#666" font-weight="normal" text-anchor="start">Ready since Fri</text><rect x="180" y="198" width="88" height="20" rx="10" fill="#2e7d32"/><text x="224" y="212" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">✅ READY 🥶</text><rect x="24" y="256" width="252" height="60" rx="12" fill="#fff" stroke="#e0e0e0" stroke-width="1"/><text x="36" y="280" font-size="13" fill="#222" font-weight="700" text-anchor="start">Lunch Box Pack</text><text x="36" y="300" font-size="11" fill="#666" font-weight="normal" text-anchor="start">Ready in 3h 10m</text><rect x="180" y="268" width="88" height="20" rx="10" fill="#c62828"/><text x="224" y="282" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">❄️ NOT READY</text><rect x="24" y="326" width="252" height="60" rx="12" fill="#fff" stroke="#e0e0e0" stroke-width="1"/><text x="36" y="350" font-size="13" fill="#222" font-weight="700" text-anchor="start">Knee Wrap</text><text x="36" y="370" font-size="11" fill="#666" font-weight="normal" text-anchor="start">Ready in 19h 02m</text><rect x="180" y="338" width="88" height="20" rx="10" fill="#c62828"/><text x="224" y="352" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">❄️ NOT READY</text><rect x="24" y="396" width="252" height="60" rx="12" fill="#fff" stroke="#e0e0e0" stroke-width="1"/><text x="36" y="420" font-size="13" fill="#222" font-weight="700" text-anchor="start">Large Gel Pack B</text><text x="36" y="440" font-size="11" fill="#666" font-weight="normal" text-anchor="start">With Sam</text><rect x="196" y="408" width="72" height="20" rx="10" fill="#616161"/><text x="232" y="422" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">📦 OUT</text>
+  <circle cx="254" cy="512" r="22" fill="#1e88e5"/>
+  <text x="254" y="518" font-size="18" fill="#fff" font-weight="normal" text-anchor="middle">📊</text>
+</g><text x="350" y="70" font-size="18" fill="#222" font-weight="700" text-anchor="start">Check Emcool Status tab</text><rect x="350" y="98" width="8" height="30" rx="4" fill="#2e7d32"/><text x="370" y="119" font-size="15" fill="#222" font-weight="normal" text-anchor="start">Ready packs come first</text><rect x="350" y="154" width="8" height="30" rx="4" fill="#c62828"/><text x="370" y="175" font-size="15" fill="#222" font-weight="normal" text-anchor="start">then Freezing — soonest ready first</text><rect x="350" y="210" width="8" height="30" rx="4" fill="#616161"/><text x="370" y="231" font-size="15" fill="#222" font-weight="normal" text-anchor="start">then Out — showing who has each one</text><rect x="350" y="266" width="8" height="30" rx="4" fill="#1e88e5"/><text x="370" y="287" font-size="15" fill="#222" font-weight="normal" text-anchor="start">Blue outline = the pack you were viewing</text><rect x="350" y="322" width="8" height="30" rx="4" fill="#2e7d32"/><text x="370" y="343" font-size="15" fill="#222" font-weight="normal" text-anchor="start">🥶 = ready for 48 h+ (Overachiever)</text><rect x="350" y="378" width="8" height="30" rx="4" fill="#222"/><text x="370" y="399" font-size="15" fill="#222" font-weight="normal" text-anchor="start">Tap any row to open that pack</text>
+</svg>
+<figcaption>The Check Emcool Status list</figcaption></figure>
+<ul><li><strong>Sort order:</strong> Ready first, then Freezing (the one closest to ready at the top), then Out (with who has each one).</li><li><strong>🥶 Overachiever:</strong> a pack that has been ready for <strong>48 hours or more</strong> gets a fun extra badge.</li></ul>
+<h3 id="3-4-usage-stats-the-button">3.4 Usage Stats (the 📊 button)</h3>
+<figure><svg role="img" aria-label="Usage Stats" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 600" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<rect width="760" height="600" fill="#fafbfc"/><g transform="translate(20,20)">
+  <rect x="0" y="0" width="300" height="560" rx="34" fill="#1d1f23"/>
+  <rect x="10" y="10" width="280" height="540" rx="26" fill="#f5f7fa"/>
+  <rect x="110.0" y="16" width="80" height="8" rx="4" fill="#1d1f23"/>
+  <rect x="24" y="38" width="252" height="36" rx="10" fill="#eef1f4"/>
+  <rect x="28" y="42" width="122.0" height="28" rx="8" fill="#dfe3e8"/>
+  <rect x="150.0" y="42" width="122.0" height="28" rx="8" fill="#dfe3e8"/>
+  <text x="89.0" y="61" font-size="12" fill="#444" font-weight="600" text-anchor="middle">This Pack</text>
+  <text x="211.0" y="61" font-size="11" fill="#444" font-weight="600" text-anchor="middle">Check Emcool Status</text>
+  <rect x="70" y="92" width="160" height="28" rx="14" fill="#dfe3e8"/><rect x="72" y="94" width="78" height="24" rx="12" fill="#1e88e5"/><text x="111" y="111" font-size="11" fill="#fff" font-weight="700" text-anchor="middle">Uses</text><text x="190" y="111" font-size="10" fill="#444" font-weight="600" text-anchor="middle">Hours Frozen</text><rect x="40" y="195" width="26" height="45" rx="4" fill="#64b5f6"/><text x="53" y="256" font-size="10" fill="#555" font-weight="normal" text-anchor="middle">Jul</text><rect x="78" y="170" width="26" height="70" rx="4" fill="#64b5f6"/><text x="91" y="256" font-size="10" fill="#555" font-weight="normal" text-anchor="middle">Aug</text><rect x="116" y="185" width="26" height="55" rx="4" fill="#64b5f6"/><text x="129" y="256" font-size="10" fill="#555" font-weight="normal" text-anchor="middle">Sep</text><rect x="154" y="150" width="26" height="90" rx="4" fill="#64b5f6"/><text x="167" y="256" font-size="10" fill="#555" font-weight="normal" text-anchor="middle">Oct</text><rect x="192" y="165" width="26" height="75" rx="4" fill="#64b5f6"/><text x="205" y="256" font-size="10" fill="#555" font-weight="normal" text-anchor="middle">Nov</text><rect x="230" y="205" width="26" height="35" rx="4" fill="#64b5f6"/><text x="243" y="256" font-size="10" fill="#555" font-weight="normal" text-anchor="middle">Dec</text><text x="30" y="282" font-size="12" fill="#222" font-weight="700" text-anchor="start">Per Pack — vs. Average</text><rect x="28" y="292" width="76" height="44" rx="8" fill="#fff" stroke="#e0e0e0"/><text x="66" y="312" font-size="13" fill="#222" font-weight="700" text-anchor="middle">6.2</text><text x="66" y="328" font-size="9" fill="#777" font-weight="normal" text-anchor="middle">Avg / Pack</text><rect x="112" y="292" width="76" height="44" rx="8" fill="#fff" stroke="#e0e0e0"/><text x="150" y="312" font-size="13" fill="#222" font-weight="700" text-anchor="middle">Pack A</text><text x="150" y="328" font-size="9" fill="#777" font-weight="normal" text-anchor="middle">Most Used</text><rect x="196" y="292" width="76" height="44" rx="8" fill="#fff" stroke="#e0e0e0"/><text x="234" y="312" font-size="13" fill="#222" font-weight="700" text-anchor="middle">2</text><text x="234" y="328" font-size="9" fill="#777" font-weight="normal" text-anchor="middle">Flagged</text><text x="28" y="366" font-size="10" fill="#333" font-weight="normal" text-anchor="start">🔺 Pack A</text><rect x="104" y="355" width="150" height="14" rx="3" fill="#fb8c00"/><text x="28" y="392" font-size="10" fill="#333" font-weight="normal" text-anchor="start">Pack B</text><rect x="104" y="381" width="95" height="14" rx="3" fill="#64b5f6"/><text x="28" y="418" font-size="10" fill="#333" font-weight="normal" text-anchor="start">Lunch Box</text><rect x="104" y="407" width="88" height="14" rx="3" fill="#64b5f6"/><text x="28" y="444" font-size="10" fill="#333" font-weight="normal" text-anchor="start">🔻 Knee Wrap</text><rect x="104" y="433" width="15" height="14" rx="3" fill="#9e9e9e"/><line x1="196" y1="348" x2="196" y2="456" stroke="#333" stroke-dasharray="4 3"/>
+  <circle cx="254" cy="512" r="22" fill="#1e88e5"/>
+  <text x="254" y="518" font-size="18" fill="#fff" font-weight="normal" text-anchor="middle">📊</text>
+</g><text x="350" y="70" font-size="18" fill="#222" font-weight="700" text-anchor="start">Usage Stats</text><rect x="350" y="98" width="8" height="30" rx="4" fill="#1e88e5"/><text x="370" y="119" font-size="15" fill="#222" font-weight="normal" text-anchor="start">Tap 📊 (bottom-right) from any screen</text><rect x="350" y="154" width="8" height="30" rx="4" fill="#1e88e5"/><text x="370" y="175" font-size="15" fill="#222" font-weight="normal" text-anchor="start">Switch between Uses and Hours Frozen</text><rect x="350" y="210" width="8" height="30" rx="4" fill="#64b5f6"/><text x="370" y="231" font-size="15" fill="#222" font-weight="normal" text-anchor="start">Bars = last 6 months</text><rect x="350" y="266" width="8" height="30" rx="4" fill="#333"/><text x="370" y="287" font-size="15" fill="#222" font-weight="normal" text-anchor="start">Dashed line = household average</text><rect x="350" y="322" width="8" height="30" rx="4" fill="#fb8c00"/><text x="370" y="343" font-size="15" fill="#222" font-weight="normal" text-anchor="start">🔺 orange = used a lot more than others</text><rect x="350" y="378" width="8" height="30" rx="4" fill="#9e9e9e"/><text x="370" y="399" font-size="15" fill="#222" font-weight="normal" text-anchor="start">🔻 grey = used a lot less (or never)</text>
+</svg>
+<figcaption>Usage Stats</figcaption></figure>
+<ul><li><strong>Monthly chart:</strong> the last 6 months, showing either <strong>Uses</strong> or <strong>Hours Frozen</strong>.</li><li><strong>Per-pack chart:</strong> each pack is compared with the average. Packs well above or below it are flagged: 🔺 orange for "used a lot more", 🔻 grey for "used a lot less or never". ("Well above or below" means more than one standard deviation from the average.) No flags are shown if all packs are used about equally.</li><li>Everything fits on one phone screen, however many packs you have.</li></ul>
+<h3 id="3-5-small-things-that-help">3.5 Small things that help</h3>
+<div class="tw"><table><thead><tr><th>Feature</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Copy link to this pack</strong></td><td>Copies the pack's own web link so you can text it to someone</td></tr><tr><td><strong>Auto-refresh</strong></td><td>Any open screen updates itself every 30 seconds</td></tr><tr><td><strong>Live countdown</strong></td><td>Ticks every second, so you never need to reload</td></tr><tr><td><strong>Add to Home Screen</strong></td><td>Installs like an app, with its own icon (works best on Android Chrome; iPhone gets a home-screen shortcut)</td></tr><tr><td><strong>Snowman loader</strong></td><td>A snowman builds itself while data loads</td></tr><tr><td><strong>Accessible badges</strong></td><td>Status is always shown as icon + word + colour, never colour alone</td></tr><tr><td><strong>Attribution</strong></td><td>A small credit line at the bottom of the card, set once in <code>Code.gs</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="4-where-the-data-lives">4. Where the data lives</h2>
+<p>One Google Sheet with two tabs. <code>setupSheets()</code> creates both.</p>
+<p><strong><code>IcePacks</code></strong>: one row per pack, showing its <em>current</em> state</p>
+<div class="tw"><table><thead><tr><th>A <code>pack_id</code></th><th>B <code>name</code></th><th>C <code>status</code></th><th>D <code>last_placed_timestamp</code></th><th>E <code>last_removed_timestamp</code></th><th>F <code>borrowed_by</code></th></tr></thead><tbody><tr><td>PACK_01</td><td>Large Gel Pack A</td><td>FREEZING / READY / IN_USE</td><td>when it went in</td><td>when it came out</td><td>who has it now (blank when it's in the freezer)</td></tr></tbody></table></div>
+<p><strong><code>ActivityLog</code></strong>: one new row every time a pack goes in or comes out. Rows are only ever added, never changed.</p>
+<div class="tw"><table><thead><tr><th>A <code>log_id</code></th><th>B <code>pack_id</code></th><th>C <code>action_type</code></th><th>D <code>timestamp</code></th><th>E <code>duration_frozen_hrs</code></th><th>F <code>user_name</code></th></tr></thead><tbody><tr><td>unique ID</td><td>PACK_01</td><td>PLACED_IN_FREEZER / REMOVED_FROM_FREEZER</td><td>when</td><td>hours frozen (removals only)</td><td>who took it (removals only)</td></tr></tbody></table></div>
+<p>Usage Stats are worked out entirely from the <code>REMOVED_FROM_FREEZER</code> rows.</p>
+<hr>
+<h2 id="5-setting-it-up-one-time-about-15-minutes">5. Setting it up (one time, about 15 minutes)</h2>
+<figure><svg role="img" aria-label="Set-up in 5 steps" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 230" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<rect width="1000" height="230" fill="#fafbfc"/><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="500" y="34" font-size="20" fill="#222" font-weight="700" text-anchor="middle">Set-up in 5 steps (about 15 minutes, one time)</text><rect x="20" y="60" width="176" height="140" rx="14" fill="#fff" stroke="#1e88e5" stroke-width="2"/><text x="108" y="104" font-size="30" fill="#000" font-weight="normal" text-anchor="middle">📄</text><text x="108" y="140" font-size="13" fill="#1e88e5" font-weight="700" text-anchor="middle">1. New Sheet</text><text x="108" y="166" font-size="10.5" fill="#555" font-weight="normal" text-anchor="middle">Name it</text><text x="108" y="182" font-size="10.5" fill="#555" font-weight="normal" text-anchor="middle">“Emcool Tracker DB”</text><path d="M198,130 L214,130" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/><rect x="216" y="60" width="176" height="140" rx="14" fill="#fff" stroke="#1e88e5" stroke-width="2"/><text x="304" y="104" font-size="30" fill="#000" font-weight="normal" text-anchor="middle">🧩</text><text x="304" y="140" font-size="13" fill="#1e88e5" font-weight="700" text-anchor="middle">2. Add the code</text><text x="304" y="166" font-size="10.5" fill="#555" font-weight="normal" text-anchor="middle">Extensions → Apps Script</text><text x="304" y="182" font-size="10.5" fill="#555" font-weight="normal" text-anchor="middle">paste Code.gs &amp; Index</text><path d="M394,130 L410,130" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/><rect x="412" y="60" width="176" height="140" rx="14" fill="#fff" stroke="#1e88e5" stroke-width="2"/><text x="500" y="104" font-size="30" fill="#000" font-weight="normal" text-anchor="middle">▶️</text><text x="500" y="140" font-size="13" fill="#1e88e5" font-weight="700" text-anchor="middle">3. Run setupSheets</text><text x="500" y="166" font-size="10.5" fill="#555" font-weight="normal" text-anchor="middle">Allow permissions</text><text x="500" y="182" font-size="10.5" fill="#555" font-weight="normal" text-anchor="middle">2 tabs appear</text><path d="M590,130 L606,130" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/><rect x="608" y="60" width="176" height="140" rx="14" fill="#fff" stroke="#1e88e5" stroke-width="2"/><text x="696" y="104" font-size="30" fill="#000" font-weight="normal" text-anchor="middle">🚀</text><text x="696" y="140" font-size="13" fill="#1e88e5" font-weight="700" text-anchor="middle">4. Deploy</text><text x="696" y="166" font-size="10.5" fill="#555" font-weight="normal" text-anchor="middle">Web app · Execute as Me</text><text x="696" y="182" font-size="10.5" fill="#555" font-weight="normal" text-anchor="middle">Access: Anyone</text><path d="M786,130 L802,130" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/><rect x="804" y="60" width="176" height="140" rx="14" fill="#fff" stroke="#1e88e5" stroke-width="2"/><text x="892" y="104" font-size="30" fill="#000" font-weight="normal" text-anchor="middle">🏷️</text><text x="892" y="140" font-size="13" fill="#1e88e5" font-weight="700" text-anchor="middle">5. Tag each pack</text><text x="892" y="166" font-size="10.5" fill="#555" font-weight="normal" text-anchor="middle">QR / NFC pointing to</text><text x="892" y="182" font-size="10.5" fill="#555" font-weight="normal" text-anchor="middle">…/exec?id=PACK_01</text>
+</svg>
+<figcaption>Set-up in 5 steps</figcaption></figure>
+<ol><li><strong>Create a Google Sheet</strong> and call it something like <em>Emcool Tracker DB</em>.</li><li><strong>Extensions → Apps Script.</strong> Replace <code>Code.gs</code> with this folder's <code>Code.gs</code>. Add an HTML file named exactly <code>Index</code> and paste in <code>Index.html</code>. Set your credit line in <code>APP_ATTRIBUTION</code> near the top of <code>Code.gs</code>. Save.</li><li><strong>Pick <code>setupSheets</code> → Run.</strong> Allow the permissions it asks for. Nothing pops up; check the sheet for the new <code>IcePacks</code> and <code>ActivityLog</code> tabs.</li><li><strong>Deploy → New deployment → Web app.</strong> Set <em>Execute as:</em> <strong>Me</strong> and <em>Who has access:</em> <strong>Anyone</strong> (or <em>Anyone within your organisation</em>). Copy the <code>/exec</code> link it gives you.</li><li><strong>Tag each pack.</strong> Make a QR code or write an NFC tag (NTAG213/215) with <code>…/exec?id=PACK_01</code>, <code>…/exec?id=PACK_02</code>, and so on. Use freezer-rated labels (−25 °C or colder).</li></ol>
+<p><strong>To add a pack later</strong>, add a row to <code>IcePacks</code> with a new <code>pack_id</code>, a name, and status <code>IN_USE</code>. It appears everywhere on its own.</p>
+<p><strong>Whenever you change the code:</strong></p>
+<figure><svg role="img" aria-label="Redeploy a new version" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 170" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<rect width="760" height="170" fill="#fff8e1" rx="14" stroke="#ffb300" stroke-width="2"/><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs><text x="380" y="36" font-size="17" fill="#5d4037" font-weight="700" text-anchor="middle">⚠️ Changed the code? Publish a NEW VERSION or nothing changes</text><rect x="22" y="70" width="130" height="50" rx="10" fill="#1e88e5"/><rect x="22" y="70" width="130" height="25.0" rx="10" fill="#fff" opacity=".12"/><text x="87.0" y="98.83333333333333" font-size="11.5" fill="#fff" font-weight="600" text-anchor="middle">Deploy</text><path d="M154,95 L168,95" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/><rect x="170" y="70" width="130" height="50" rx="10" fill="#1e88e5"/><rect x="170" y="70" width="130" height="25.0" rx="10" fill="#fff" opacity=".12"/><text x="235.0" y="98.83333333333333" font-size="11.5" fill="#fff" font-weight="600" text-anchor="middle">Manage deployments</text><path d="M302,95 L316,95" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/><rect x="318" y="70" width="130" height="50" rx="10" fill="#1e88e5"/><rect x="318" y="70" width="130" height="25.0" rx="10" fill="#fff" opacity=".12"/><text x="383.0" y="98.83333333333333" font-size="11.5" fill="#fff" font-weight="600" text-anchor="middle">✏️ Edit</text><path d="M450,95 L464,95" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/><rect x="466" y="70" width="130" height="50" rx="10" fill="#ff8f00"/><rect x="466" y="70" width="130" height="25.0" rx="10" fill="#fff" opacity=".12"/><text x="531.0" y="98.83333333333333" font-size="11.5" fill="#fff" font-weight="600" text-anchor="middle">Version: New version</text><path d="M598,95 L612,95" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/><rect x="614" y="70" width="130" height="50" rx="10" fill="#1e88e5"/><rect x="614" y="70" width="130" height="25.0" rx="10" fill="#fff" opacity=".12"/><text x="679.0" y="98.83333333333333" font-size="11.5" fill="#fff" font-weight="600" text-anchor="middle">Deploy</text><text x="380" y="150" font-size="13" fill="#5d4037" font-weight="normal" text-anchor="middle">Your link stays the same — no need to re-make tags or QR codes.</text>
+</svg>
+<figcaption>Redeploy a new version</figcaption></figure>
+<hr>
+<h2 id="6-requirements-checklist">6. Requirements checklist</h2>
+<div class="tw"><table><thead><tr><th>Area</th><th>Requirement</th></tr></thead><tbody><tr><td>Speed</td><td>The pack page shows its status on first load, with no separate loading step</td></tr><tr><td>Switching packs</td><td>Instant for any pack already seen; it then refreshes quietly in the background</td></tr><tr><td>Many users at once</td><td>Speed stays the same, because reads are shared through a short server cache (see Appendix)</td></tr><tr><td>Phone friendly</td><td>Main buttons are at least 48 px tall, with high-contrast badges for a dim freezer</td></tr><tr><td>Accessibility</td><td>Icon + text + colour for every status. Required fields are marked by more than colour</td></tr><tr><td>Tags</td><td>NFC/QR labels rated to −25 °C and moisture-resistant</td></tr><tr><td>Accountability</td><td>Every removal records a name, both "who has it now" and the full history</td></tr><tr><td>Access</td><td>"Execute as Me". Access is "Anyone", or "Anyone within organisation" on Google Workspace</td></tr></tbody></table></div>
+<hr>
+<h2 id="7-faq">7. FAQ</h2>
+<p><strong>Do I need to install anything?</strong><br>No. It's a web page. Optionally, use <em>Add to Home Screen</em> to get an app icon.</p>
+<p><strong>Do I need NFC tags or QR codes?</strong><br>No. They just save a step. You can also open the main link and pick a pack from the dropdown, or use the Check Emcool Status list.</p>
+<p><strong>Why do I have to type my name to take a pack out?</strong><br>So everyone can see who has it. Putting it back doesn't need a name.</p>
+<p><strong>Can I take a pack out before 24 hours?</strong><br>Yes. Tap <strong>Remove Early</strong> and confirm. It won't be fully cold, though, and the full 24 hours starts again when you put it back.</p>
+<p><strong>What happens if I put a pack back in after only an hour out?</strong><br>The countdown always restarts at 24 hours from the moment you tap <strong>Place in Freezer</strong>.</p>
+<p><strong>The pack says Ready but the sheet still says FREEZING. Which is right?</strong><br>The app is. It goes by the time elapsed, and the sheet catches up the next time the pack changes state.</p>
+<p><strong>What does 🥶 Overachiever mean?</strong><br>The pack has been ready for 48 hours or more. It's just a fun nudge to use it.</p>
+<p><strong>What do 🔺 and 🔻 mean in Usage Stats?</strong><br>🔺 means the pack is used much more than average (possibly wearing out). 🔻 means it's used much less, or never (possibly forgotten at the back of the freezer).</p>
+<p><strong>Can I change the 24-hour freeze time?</strong><br>Yes. Change <code>FREEZE_DURATION_MS</code> at the top of <code>Code.gs</code>, then redeploy a new version.</p>
+<p><strong>Is my data private?</strong><br>It lives in your own Google Sheet. Anyone who has the link can view and update packs, unless you deploy with <em>Anyone within organisation</em> on Google Workspace.</p>
+<p><strong>Can I see who borrows the most?</strong><br>Not yet. Usage Stats are per pack. Per-person stats are on the roadmap. Meanwhile the <code>user_name</code> column in <code>ActivityLog</code> holds the history.</p>
+<p><strong>How do I change or hide the credit at the bottom?</strong><br>Edit <code>APP_ATTRIBUTION</code> at the top of <code>Code.gs</code>. Set it to <code>''</code> to hide it. Then redeploy a new version.</p>
+<p><strong>If I change the code, do I need new tags?</strong><br>No. Redeploying as a <em>new version</em> of the same deployment keeps the same link.</p>
+<hr>
+<h2 id="8-troubleshooting">8. Troubleshooting</h2>
+<div class="tw"><table><thead><tr><th>Problem</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody><tr><td><strong>"Pack not found"</strong></td><td>The <code>id</code> in the link doesn't match a <code>pack_id</code> in the sheet exactly (it's case-sensitive, and spaces count)</td><td>Check the tag's link against column A of <code>IcePacks</code></td></tr><tr><td><strong>"Pack not found" with the ID showing up doubled or in quotes</strong></td><td>Someone edited <code>Index.html</code> and changed <code>&lt;?!= … ?&gt;</code> to <code>&lt;?= … ?&gt;</code></td><td>Put the <code>!</code> back, then redeploy a new version</td></tr><tr><td><strong>My code change doesn't show up</strong></td><td>The link still points at the old version</td><td>Deploy → Manage deployments → ✏️ → <strong>New version</strong> → Deploy (picture in §5)</td></tr><tr><td><strong>Blank or white page</strong></td><td>The sheet tabs are missing, or a stale deployment</td><td>Run <code>setupSheets</code> (fresh install only!), then redeploy a new version</td></tr><tr><td><strong>Nothing popped up after running <code>setupSheets</code></strong></td><td>That's normal: it runs silently</td><td>Look at the spreadsheet for the two new tabs</td></tr><tr><td><strong>"Cannot call SpreadsheetApp.getUi()"</strong></td><td>You're using an old copy of <code>setupSheets</code></td><td>Use the v20 <code>Code.gs</code>, which logs to the console instead</td></tr><tr><td><strong>The footer shows the old credit</strong></td><td><code>APP_ATTRIBUTION</code> was changed but not redeployed</td><td>Edit it in <code>Code.gs</code>, then redeploy a new version</td></tr><tr><td><strong>Can't press Confirm in the name box</strong></td><td>That's intentional</td><td>Type a name and it turns on</td></tr><tr><td><strong>"Copy link" button is missing</strong></td><td>You're running from the script editor, not the deployed app</td><td>Open the <code>/exec</code> link from the deployment instead</td></tr><tr><td><strong>Someone else's change shows up a few seconds late</strong></td><td>Reads are cached for up to 8 seconds to keep things fast</td><td>Wait a moment, or tap <strong>Refresh</strong>. Your own changes show immediately</td></tr><tr><td><strong>Usage Stats look wrong after editing the log by hand</strong></td><td>Column C isn't exactly <code>REMOVED_FROM_FREEZER</code>, or column E isn't a number</td><td>Fix those cells</td></tr><tr><td><strong>The NFC tag doesn't open anything</strong></td><td>The phone's NFC is off, the tag was written as text instead of a URL, or the tag is frosted over</td><td>Turn NFC on, rewrite it as a URL record, wipe the tag, or scan the QR code</td></tr><tr><td><strong>The QR code won't scan</strong></td><td>Frost or condensation on the label</td><td>Wipe it, or use the dropdown</td></tr><tr><td><strong>No "Install app" option</strong></td><td>The browser doesn't support it (e.g. iPhone Safari)</td><td>Use Share → <em>Add to Home Screen</em> for a shortcut</td></tr><tr><td><strong>⚠️ I re-ran <code>setupSheets</code> and my packs are gone</strong></td><td>It <strong>wipes both tabs</strong> and adds two sample rows</td><td>Use <em>File → Version history</em> in the Sheet to restore. In future, don't re-run it on a live sheet</td></tr></tbody></table></div>
+<p><strong>Upgrading from a version without borrower names?</strong> Don't re-run <code>setupSheets</code>. Add the header <code>borrowed_by</code> in column F of <code>IcePacks</code> and <code>user_name</code> in column F of <code>ActivityLog</code>, paste in the new code, then redeploy a new version.</p>
+<hr>
+<h2 id="9-roadmap-not-built-yet">9. Roadmap (not built yet)</h2>
+<ul><li>Scanning tags inside the browser (Web NFC) instead of having the tag open a link</li><li>Alerts when a pack becomes ready, or has been out unusually long</li><li>Per-person usage stats (who borrows most or least)</li><li>A safe in-app upgrade, so new columns get added without editing the sheet by hand</li><li>Roles and permissions beyond the Workspace-only option</li></ul>
+<hr>
+<h2 id="appendix-technical-notes-for-whoever-maintains-it">Appendix: technical notes (for whoever maintains it)</h2>
+<div class="tw"><table><thead><tr><th>Setting in <code>Code.gs</code></th><th>Default</th><th>Controls</th></tr></thead><tbody><tr><td><code>FREEZE_DURATION_MS</code></td><td>24 h</td><td>Freeze time</td></tr><tr><td><code>CACHE_TTL_SECONDS</code></td><td>8</td><td>How long reads are cached</td></tr><tr><td><code>UTILIZATION_MONTHS_BACK</code></td><td>6</td><td>Months shown in the Usage Stats chart</td></tr><tr><td><code>OVERACHIEVER_THRESHOLD_MS</code> (in <code>Index.html</code>)</td><td>48 h</td><td>When the 🥶 badge appears</td></tr><tr><td><code>APP_ATTRIBUTION</code></td><td><code>'Made by Clarence Lee'</code></td><td>The credit in the footer and the page's author tag. <code>''</code> hides it</td></tr></tbody></table></div>
+<p><strong>Why it's fast</strong></p>
+<ul><li><strong>Data comes with the page.</strong> <code>doGet</code> reads the sheet once and embeds the requested pack plus the full pack list in the HTML (<code>INITIAL_STATUS</code> / <code>INITIAL_LIST</code>), so the page has no second load.</li><li><strong>The browser remembers packs.</strong> Every pack already seen sits in <code>PACK_CACHE</code>. Switching to it shows instantly, then refreshes quietly in the background.</li><li><strong>The server shares reads.</strong> Reads go through <code>CacheService</code>. When the cache is empty, <code>LockService</code> lets only one request read the sheet while the others wait briefly and reuse the result, so a crowd of users doesn't mean a crowd of sheet reads.</li><li><strong>Writes go straight to the sheet.</strong> Then the cache is refilled with the fresh data right away, so the next reader doesn't have to wait.</li></ul>
+<p><strong>Gotchas</strong></p>
+<ul><li>Embed JSON with <code>&lt;?!= JSON.stringify(x) ?&gt;</code>, not <code>&lt;?= ?&gt;</code>. The escaped form corrupts the data.</li><li>Never use <code>location.href</code> to switch packs. The app runs inside Google's sandboxed iframe. Fetch new data in place instead.</li><li><code>?manifest=1</code> on the <code>/exec</code> link serves the home-screen-install manifest. The app icon is an embedded image, so there's no separate file to host.</li></ul>
+<p><strong>Changes since PRD v1.2:</strong> rewritten in plain language with pictures, FAQ and troubleshooting. Added the 🥶 Overachiever badge and Add to Home Screen support (both already in the v20 code). Corrected the cache time from 5 s to the code's actual 8 s. <strong>New in this build:</strong> an attribution credit line (<code>APP_ATTRIBUTION</code>).</p>
+</main></body></html>

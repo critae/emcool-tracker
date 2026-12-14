@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect width="760" height="320" fill="#fafbfc"/>
+<text x="380" y="34" font-size="20" fill="#222" font-weight="700" text-anchor="middle">How a pack moves through its life</text>
+<rect x="40" y="84" width="200" height="110" rx="16" fill="#fff" stroke="#616161" stroke-width="3"/><text x="140" y="126" font-size="30" fill="#000" font-weight="normal" text-anchor="middle">📦</text><text x="140" y="156" font-size="16" fill="#616161" font-weight="700" text-anchor="middle">OUT OF FREEZER</text><text x="140" y="178" font-size="12" fill="#555" font-weight="normal" text-anchor="middle">Someone is using it</text>
+<rect x="280" y="84" width="200" height="110" rx="16" fill="#fff" stroke="#c62828" stroke-width="3"/><text x="380" y="126" font-size="30" fill="#000" font-weight="normal" text-anchor="middle">❄️</text><text x="380" y="156" font-size="16" fill="#c62828" font-weight="700" text-anchor="middle">FREEZING</text><text x="380" y="178" font-size="12" fill="#555" font-weight="normal" text-anchor="middle">24-hour countdown</text>
+<rect x="520" y="84" width="200" height="110" rx="16" fill="#fff" stroke="#2e7d32" stroke-width="3"/><text x="620" y="126" font-size="30" fill="#000" font-weight="normal" text-anchor="middle">✅</text><text x="620" y="156" font-size="16" fill="#2e7d32" font-weight="700" text-anchor="middle">READY</text><text x="620" y="178" font-size="12" fill="#555" font-weight="normal" text-anchor="middle">Safe to use</text>
+<path d="M240,139 L278,139" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M480,139 L518,139" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M620,196 C620,300 140,300 140,196" fill="none" stroke="#555" stroke-width="2.5" marker-end="url(#a)"/>
+<path d="M380,196 C380,250 200,256 160,204" fill="none" stroke="#c62828" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<text x="259" y="70" font-size="12" fill="#1e88e5" font-weight="700" text-anchor="middle">Place in Freezer</text>
+<text x="499" y="70" font-size="12" fill="#2e7d32" font-weight="700" text-anchor="middle">24 h pass</text>
+<text x="380" y="302" font-size="14" fill="#222" font-weight="700" text-anchor="middle">Take Out of Freezer  →  type your name</text>
+<text x="392" y="226" font-size="12" fill="#c62828" font-weight="700" text-anchor="start">Remove Early</text>
+<text x="392" y="240" font-size="11" fill="#c62828" font-weight="normal" text-anchor="start">(asks “Are you sure?”)</text>
+
+</svg>
