@@ -89,27 +89,7 @@ You can open a pack in four ways: **tap its NFC tag**, **scan its QR code**, **p
 
 ---
 
-## 4. Where the data lives
-
-One Google Sheet with two tabs. `setupSheets()` creates both.
-
-**`IcePacks`**: one row per pack, showing its *current* state
-
-| A `pack_id` | B `name` | C `status` | D `last_placed_timestamp` | E `last_removed_timestamp` | F `borrowed_by` |
-|---|---|---|---|---|---|
-| PACK_01 | Large Gel Pack A | FREEZING / READY / IN_USE | when it went in | when it came out | who has it now (blank when it's in the freezer) |
-
-**`ActivityLog`**: one new row every time a pack goes in or comes out. Rows are only ever added, never changed.
-
-| A `log_id` | B `pack_id` | C `action_type` | D `timestamp` | E `duration_frozen_hrs` | F `user_name` |
-|---|---|---|---|---|---|
-| unique ID | PACK_01 | PLACED_IN_FREEZER / REMOVED_FROM_FREEZER | when | hours frozen (removals only) | who took it (removals only) |
-
-Usage Stats are worked out entirely from the `REMOVED_FROM_FREEZER` rows.
-
----
-
-## 5. Setting it up (one time, about 15 minutes)
+## 4. Setting it up (one time, about 15 minutes)
 
 ![Set-up in 5 steps](images/07-setup-steps.svg)
 
@@ -127,22 +107,7 @@ Usage Stats are worked out entirely from the `REMOVED_FROM_FREEZER` rows.
 
 ---
 
-## 6. Requirements checklist
-
-| Area | Requirement |
-|---|---|
-| Speed | The pack page shows its status on first load, with no separate loading step |
-| Switching packs | Instant for any pack already seen; it then refreshes quietly in the background |
-| Many users at once | Speed stays the same, because reads are shared through a short server cache |
-| Phone friendly | Main buttons are at least 48 px tall, with high-contrast badges for a dim freezer |
-| Accessibility | Icon + text + colour for every status. Required fields are marked by more than colour |
-| Tags | NFC/QR labels rated to −25 °C and moisture-resistant |
-| Accountability | Every removal records a name, both "who has it now" and the full history |
-| Access | "Execute as Me". Access is "Anyone", or "Anyone within organisation" on Google Workspace |
-
----
-
-## 7. FAQ
+## 5. FAQ
 
 **Do I need to install anything?**
 No. It's a web page. Optionally, use *Add to Home Screen* to get an app icon.
@@ -185,13 +150,13 @@ No. Redeploying as a *new version* of the same deployment keeps the same link.
 
 ---
 
-## 8. Troubleshooting
+## 6. Troubleshooting
 
 | Problem | Likely cause | Fix |
 |---|---|---|
 | **"Pack not found"** | The `id` in the link doesn't match a `pack_id` in the sheet exactly (it's case-sensitive, and spaces count) | Check the tag's link against column A of `IcePacks` |
 | **"Pack not found" with the ID showing up doubled or in quotes** | Someone edited `Index.html` and changed `<?!= … ?>` to `<?= … ?>` | Put the `!` back, then redeploy a new version |
-| **My code change doesn't show up** | The link still points at the old version | Deploy → Manage deployments → ✏️ → **New version** → Deploy (picture in §5) |
+| **My code change doesn't show up** | The link still points at the old version | Deploy → Manage deployments → ✏️ → **New version** → Deploy (picture in §4) |
 | **Blank or white page** | The sheet tabs are missing, or a stale deployment | Run `setupSheets` (fresh install only!), then redeploy a new version |
 | **Nothing popped up after running `setupSheets`** | That's normal: it runs silently | Look at the spreadsheet for the two new tabs |
 | **"Cannot call SpreadsheetApp.getUi()"** | You're using an old copy of `setupSheets` | Use the v20 `Code.gs`, which logs to the console instead |
